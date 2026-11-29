@@ -6,7 +6,7 @@
 <title>Muscle Mix</title>
 <link rel="apple-touch-icon" href="muscle-mix-icon-180.png">
 <meta name="apple-mobile-web-app-title" content="Muscle Mix">
-<meta name="mm-version" content="2026-11-23-1">
+<meta name="mm-version" content="2026-11-29-1">
 <link rel="manifest" href="manifest.webmanifest">
 <style>
 :root{--bg:#1C1B17;--panel:#26251f;--line:#3a382f;--gold:#DB9928;--gold-d:rgba(219,153,40,.55);--text:#FAF7F0;--mute:#CDC7B8}
@@ -253,21 +253,21 @@ nav button.on{color:var(--gold)}
   window.addEventListener("pageshow", function(e){ if(e.persisted) checkForUpdate(); });
 
   var MOVES = {
-    "leg-press":{name:"Leg Press",area:"Legs",set:"gym",works:"The big muscles in the front of your thighs, and your buttocks.",url:"I6lBMPtVKX8"},
-    "leg-extension":{name:"Leg Extension",area:"Legs",set:"gym",works:"The muscles on the front of your thighs.",url:"S6FkAmZWXR8"},
-    "leg-curl":{name:"Leg Curl",area:"Legs",set:"gym",works:"The muscles on the back of your thighs.",url:"Z5H3vt604Yg"},
-    "glute-machine":{name:"Glute machine",area:"Legs",set:"gym",works:"The muscles of your buttocks.",url:"swZE4tumXKw"},
-    "calf-raise":{name:"Calf raise",area:"Legs",set:"gym",works:"The muscles in the back of your lower legs, your calves.",url:"e25lU5o_rfM"},
-    "chest-press":{name:"Chest Press",area:"Push",set:"gym",works:"Your chest, the front of your shoulders, and the back of your upper arms.",url:"txE0UCrmee0"},
-    "shoulder-press":{name:"Shoulder Press",area:"Push",set:"gym",works:"Your shoulders and the back of your upper arms.",url:"Q6mJ8D7mMNQ"},
-    "lat-pull":{name:"Lat Pull",area:"Pull",set:"gym",works:"The large muscles of your upper back and the front of your upper arms.",url:"TFwwnh-Nvaw"},
-    "abs-machine":{name:"Abs machine",area:"Core",set:"gym",works:"The muscles across the front of your stomach.",url:"tyVUc0jgwlw"},
-    "starfish":{name:"Starfish",set:"home",works:"The muscles of your lower back.",url:"ph3Op-n5c64"},
-    "plank":{name:"Plank",set:"home",works:"The muscles across the front and sides of your stomach.",url:"NxJYYnKwiN8"},
-    "chair-sit-to-stand":{name:"Chair sit to stand",set:"home",works:"The muscles of your thighs and buttocks.",url:"F1XdMeceywY"},
-    "squat-prep":{name:"Squat prep",set:"extras",works:"A warm-up that loosens your ankles, knees and hips before you squat.",url:"ADozcZH9o_Y"},
-    "deep-squat-hold":{name:"Deep squat hold",set:"extras",works:"You sit low in a squat and rock gently side to side. It loosens your ankles, knees and hips.",url:"95SLx_kLc4Q"},
-    "mini-trampoline":{name:"Mini trampoline",set:"extras",works:"You stand on a small trampoline and bounce gently. It uses the muscles of your legs and feet.",url:"ykixQ1QZTiE"}
+    "leg-press":{name:"Leg Press",area:"Legs",set:"gym",works:"The big muscles in the front of your thighs, and your buttocks.",tip:"Keep three points of each foot planted: heel, big toe, little toe.",url:"I6lBMPtVKX8"},
+    "leg-extension":{name:"Leg Extension",area:"Legs",set:"gym",works:"The muscles on the front of your thighs.",tip:"Line your knee up with the dot on the machine.",url:"S6FkAmZWXR8"},
+    "leg-curl":{name:"Leg Curl",area:"Legs",set:"gym",works:"The muscles on the back of your thighs.",tip:"Pad just above your heels, and keep your hips down on the bench.",url:"Z5H3vt604Yg"},
+    "glute-machine":{name:"Glute machine",area:"Legs",set:"gym",works:"The muscles of your buttocks.",tip:"Keep your ribs down, so your glutes do the work and not your lower back.",url:"swZE4tumXKw"},
+    "calf-raise":{name:"Calf raise",area:"Legs",set:"gym",works:"The muscles in the back of your lower legs, your calves.",tip:"All the way down for a stretch, all the way up, with a pause at the top. No bouncing.",url:"e25lU5o_rfM"},
+    "chest-press":{name:"Chest Press",area:"Push",set:"gym",works:"Your chest, the front of your shoulders, and the back of your upper arms.",tip:"Set the handles at mid-chest, and keep your shoulder blades back against the pad.",url:"txE0UCrmee0"},
+    "shoulder-press":{name:"Shoulder Press",area:"Push",set:"gym",works:"Your shoulders and the back of your upper arms.",tip:"Keep your back flat on the pad. Don't arch to push the weight up.",url:"Q6mJ8D7mMNQ"},
+    "lat-pull":{name:"Lat Pull",area:"Pull",set:"gym",works:"The large muscles of your upper back and the front of your upper arms.",tip:"Pull your elbows down toward your back pockets, not your hands to your chest.",url:"TFwwnh-Nvaw"},
+    "abs-machine":{name:"Abs machine",area:"Core",set:"gym",works:"The muscles across the front of your stomach.",tip:"Curl your ribs toward your hips. Don't pull with your arms.",url:"tyVUc0jgwlw"},
+    "starfish":{name:"Starfish",set:"home",works:"The muscles of your lower back.",why:"Your lower back holds you up whenever you bend over to garden or pick something up. This trains it with no weights.",url:"ph3Op-n5c64"},
+    "plank":{name:"Plank",set:"home",works:"The muscles across the front and sides of your stomach.",why:"Your core's main job is holding your spine still while the rest of you works, like carrying groceries. The plank practices exactly that.",url:"NxJYYnKwiN8"},
+    "chair-sit-to-stand":{name:"Chair sit to stand",set:"home",works:"The muscles of your thighs and buttocks.",why:"It's practice for the move you do most every day: getting up from a chair, couch or car seat.",url:"F1XdMeceywY"},
+    "squat-prep":{name:"Squat prep",set:"extras",works:"A warm-up that loosens your ankles, knees and hips before you squat.",why:"Stiff ankles and hips are the most common reason a squat feels awkward. This loosens them first.",url:"ADozcZH9o_Y"},
+    "deep-squat-hold":{name:"Deep squat hold",set:"extras",works:"You sit low in a squat and rock gently side to side. It loosens your ankles, knees and hips.",why:"Most adults stop sitting low, and the range fades when you don't use it. A little time here keeps it.",url:"95SLx_kLc4Q"},
+    "mini-trampoline":{name:"Mini trampoline",set:"extras",works:"You stand on a small trampoline and bounce gently. It uses the muscles of your legs and feet.",why:"Machines build strength, but they don't practice moving quickly or landing steady. Gentle bouncing trains both. Good as a warm-up, or on a day you're too sore to lift.",url:"ykixQ1QZTiE"}
   };
   var MORE = ["shoulder-press","abs-machine","leg-curl"];
   // ---- Muscles data and body map (added Nov 21 2026). Paste inside the IIFE, after the MOVES/SWAPS data. ----
@@ -399,6 +399,12 @@ nav button.on{color:var(--gold)}
     {q:"Should I wait and start next Monday?",a:"Your muscles do not care what day it is. If starting on a Monday helps the habit stick, that can be worth it, but every day you wait is sets you do not get."},
     {q:"Why am I sore, and what should I do about it?",a:null}
   ];
+  var MACHINE_BASICS = [
+    ["Find the dot.","Most machines have a small dot or sticker where your knee or elbow should line up. Line it up, and the machine moves the way it was built to."],
+    ["Adjust the seat every time.","The last person set it for their body, not yours."],
+    ["The numbers aren't real pounds.","Fifty on one machine isn't fifty on another. Compare yourself to yourself, on the same machine."],
+    ["Control the way down.","Lower the weight slowly. Don't let the stack drop."]
+  ];
   var state = {tab:"workouts", libMode:"gym", openFrom:null, scroll:{}, workout:loadWorkout(), muscle:"quads"};
   function loadWorkout(){
     var w = null;
@@ -523,6 +529,9 @@ nav button.on{color:var(--gold)}
       h += '<div class="q"'+(b.id?' id="basics-'+b.id+'"':'')+'><h3>'+esc(b.q)+'</h3>';
       h += '<p>'+esc(b.a)+'</p></div>';
     });
+    h += '<div class="q" id="basics-machine"><h3>Machine basics</h3>';
+    MACHINE_BASICS.forEach(function(b){ h += '<p><strong>'+esc(b[0])+'</strong> '+esc(b[1])+'</p>'; });
+    h += '</div>';
     h += '<div class="q"><h3>Put this on your home screen</h3>'+hsBlock()+'</div>';
     $("s-basics").innerHTML = h;
   }
@@ -589,6 +598,8 @@ nav button.on{color:var(--gold)}
       t.helps.forEach(function(mid){ h += '<button class="chip" data-muscle="'+mid+'">'+esc(MUSCLES[mid].name)+'</button>'; });
       h += '</div>';
     }
+    if(m.tip) h += '<div class="lab">Tip</div><p class="big">'+esc(m.tip)+'</p>';
+    if(m.why) h += '<div class="lab">Why it\'s here</div><p class="big">'+esc(m.why)+'</p>';
     var si = slotOf(id);
     if(si>=0){
       if(state.workout[si]!==id){
