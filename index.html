@@ -6,7 +6,7 @@
 <title>Muscle Mix</title>
 <link rel="apple-touch-icon" href="muscle-mix-icon-180.png">
 <meta name="apple-mobile-web-app-title" content="Muscle Mix">
-<meta name="mm-version" content="2026-11-29-1">
+<meta name="mm-version" content="2026-11-29-2">
 <link rel="manifest" href="manifest.webmanifest">
 <style>
 :root{--bg:#1C1B17;--panel:#26251f;--line:#3a382f;--gold:#DB9928;--gold-d:rgba(219,153,40,.55);--text:#FAF7F0;--mute:#CDC7B8}
@@ -587,6 +587,8 @@ nav button.on{color:var(--gold)}
     h += '<button class="back" id="back-btn">&lsaquo; Back to '+(from==="workouts"?"workout":(from==="muscles"?"muscles":"library"))+'</button>'
       + '<h2>'+esc(m.name)+'</h2>'
       + (m.url ? '<div class="yt"><div class="ytbox"><iframe src="https://www.youtube.com/embed/'+m.url+'?rel=0&playsinline=1" title="'+esc(m.name)+' video" allow="accelerometer; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div><a class="ytlink" href="https://www.youtube.com/shorts/'+m.url+'" target="_blank" rel="noopener">Watch on YouTube</a></div>' : '')
+      + (m.tip ? '<div class="lab">Tip</div><p class="mline">'+esc(m.tip)+'</p>' : '')
+      + (m.why ? '<div class="lab">Why it\'s here</div><p class="mline">'+esc(m.why)+'</p>' : '')
       + '<div class="lab">What it works</div><p class="big">'+esc(m.works)+'</p>';
     if(t){
       var clsOf = function(mid){ return t.main.indexOf(mid)>=0 ? "main" : (t.helps.indexOf(mid)>=0 ? "helps" : "dim"); };
@@ -598,8 +600,6 @@ nav button.on{color:var(--gold)}
       t.helps.forEach(function(mid){ h += '<button class="chip" data-muscle="'+mid+'">'+esc(MUSCLES[mid].name)+'</button>'; });
       h += '</div>';
     }
-    if(m.tip) h += '<div class="lab">Tip</div><p class="big">'+esc(m.tip)+'</p>';
-    if(m.why) h += '<div class="lab">Why it\'s here</div><p class="big">'+esc(m.why)+'</p>';
     var si = slotOf(id);
     if(si>=0){
       if(state.workout[si]!==id){
