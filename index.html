@@ -6,7 +6,7 @@
 <title>Muscle Mix</title>
 <link rel="apple-touch-icon" href="muscle-mix-icon-180.png">
 <meta name="apple-mobile-web-app-title" content="Muscle Mix">
-<meta name="mm-version" content="2026-11-30-1">
+<meta name="mm-version" content="2026-11-30-2">
 <link rel="manifest" href="manifest.webmanifest">
 <style>
 :root{--bg:#1C1B17;--panel:#26251f;--line:#3a382f;--gold:#DB9928;--gold-d:rgba(219,153,40,.55);--text:#FAF7F0;--mute:#CDC7B8}
@@ -59,6 +59,13 @@ p{font-size:18px;line-height:1.45;margin:0 0 12px}
 .addbtn{flex:none;min-height:48px;padding:0 14px;border:2px solid var(--gold);border-radius:12px;background:transparent;color:var(--gold);font:inherit;font-size:16px;font-weight:700;white-space:nowrap;cursor:pointer}
 .addbtn:active{background:var(--gold);color:#1C1B17}
 .chevbtn{flex:none;min-height:48px;padding:0 6px 0 8px;border:0;background:none;cursor:pointer}
+.addbtn.on{background:var(--gold);color:#1C1B17}
+.addrow{gap:12px;padding:8px 10px}
+.addrow .info{flex:1;min-width:0}
+.addrow .name{font-size:19px;font-weight:700;line-height:1.2}
+.addmore{display:flex;align-items:center;justify-content:center;min-height:60px;width:100%;margin:6px 0 4px;border:2px dashed var(--gold-d);border-radius:16px;background:transparent;color:var(--gold);font:inherit;font-size:18px;font-weight:700;cursor:pointer}
+.addmore:active{border-color:var(--gold)}
+.link.solid{background:var(--gold);color:#1C1B17;margin-top:14px}
 .swappanel .row{min-height:64px;margin-bottom:10px}
 .swappanel .ph{margin-bottom:10px}
 .swappanel p{font-size:17px}
@@ -85,7 +92,7 @@ nav{flex:none;display:flex;border-top:1px solid var(--line);background:#0f0f0f;p
 nav button{flex:1;min-width:0;min-height:76px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;border:0;background:transparent;color:var(--mute);font:inherit;font-size:13px;font-weight:700;letter-spacing:0;cursor:pointer}
 nav button svg{width:30px;height:30px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 nav button.on{color:var(--gold)}
-#toast{position:absolute;left:20px;right:20px;bottom:96px;background:var(--gold);color:#1C1B17;font-weight:700;font-size:16px;padding:12px 14px;border-radius:12px;text-align:center;opacity:0;pointer-events:none;transition:opacity .2s;z-index:20}
+#toast{position:absolute;left:20px;right:20px;bottom:96px;background:var(--gold);color:#1C1B17;font-weight:700;font-size:16px;padding:12px 14px;border-radius:12px;text-align:center;opacity:0;pointer-events:none;transition:opacity .2s;z-index:40}
 #toast.on{opacity:1}
 .bodymap{display:flex;gap:14px;justify-content:center;margin:0 0 14px}
 .bodymap figure{margin:0;flex:none;text-align:center}
@@ -422,6 +429,19 @@ nav button.on{color:var(--gold)}
   function setWorkoutMove(i, id){ state.workout[i] = id; saveWorkout(); renderWorkouts(); }
   function slotOf(id){ for(var i=0;i<SLOTS.length;i++){ if(SLOTS[i].indexOf(id)>=0) return i; } return -1; }
   function sameAsDefault(){ for(var i=0;i<DEFAULT_WORKOUT.length;i++){ if(state.workout[i]!==DEFAULT_WORKOUT[i]) return false; } return true; }
+  // Added moves (Move 4 and on). Saved on her phone only, beside the three core moves.
+  function loadExtras(){
+    var x = null, out = [];
+    try{ x = JSON.parse(localStorage.getItem("mm_extras_v1")); }catch(err){ x = null; }
+    if(Array.isArray(x)) x.forEach(function(id){ if(typeof id==="string" && MOVES[id] && MOVES[id].set==="gym" && out.indexOf(id)<0 && state.workout.indexOf(id)<0) out.push(id); });
+    return out;
+  }
+  function saveExtras(){ try{ localStorage.setItem("mm_extras_v1", JSON.stringify(state.extras)); }catch(err){} }
+  function inWorkout(id){ return state.workout.indexOf(id)>=0 || state.extras.indexOf(id)>=0; }
+  function addable(){ return Object.keys(MOVES).filter(function(id){ return MOVES[id].set==="gym" && state.workout.indexOf(id)<0; }); }
+  function addExtra(id){ if(!MOVES[id] || MOVES[id].set!=="gym" || inWorkout(id)) return false; state.extras.push(id); saveExtras(); renderWorkouts(); return true; }
+  function removeExtra(id){ var k = state.extras.indexOf(id); if(k<0) return false; state.extras.splice(k,1); saveExtras(); renderWorkouts(); return true; }
+  state.extras = loadExtras();
   var $ = function(id){return document.getElementById(id);};
 
   function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
@@ -435,7 +455,8 @@ nav button.on{color:var(--gold)}
     h += '<div class="rule"><p class="rx">3 sets of 8 to 12 reps</p><p>Twice a week.</p><p>Make your sets hard.</p><button class="asklink" data-hard="1">What is a hard set?</button></div>';
     state.workout.forEach(function(id,i){
       var m = MOVES[id];
-      var hasSwap = SLOTS[i].length>1;
+      var opts = SLOTS[i].filter(function(x){ return x!==id && state.extras.indexOf(x)<0; });
+      var hasSwap = opts.length>0;
       h += '<div class="mcard"><button class="row" data-move="'+id+'" data-from="workouts">'
         + '<div class="info"><div class="num">Move '+(i+1)+'</div><div class="name">'+esc(m.name)+'</div></div>'
         + '<div class="chev">&rsaquo;</div></button>';
@@ -443,8 +464,7 @@ nav button.on{color:var(--gold)}
       h += '</div>';
       if(hasSwap){
         h += '<div class="swappanel" id="swap-'+id+'">';
-        SLOTS[i].forEach(function(x){
-          if(x===id) return;
+        opts.forEach(function(x){
           h += '<div class="optcard"><button class="row" data-move="'+x+'" data-from="workouts"><div class="info"><div class="name">'+esc(MOVES[x].name)+'</div></div></button>'
             + '<button class="addbtn" data-use="'+x+'" data-slot="'+i+'" aria-label="Add '+esc(MOVES[x].name)+' in place of '+esc(m.name)+'">+ Add</button>'
             + '<button class="chevbtn" data-move="'+x+'" data-from="workouts" aria-hidden="true" tabindex="-1"><span class="chev">&rsaquo;</span></button></div>';
@@ -452,10 +472,14 @@ nav button.on{color:var(--gold)}
         h += '</div>';
       }
     });
-    h += '<div class="group"><h3>Want more?</h3><p>Add one of these after your three moves.</p>';
-    MORE.forEach(function(id){ if(state.workout.indexOf(id)<0) h += moveRow(id,"workouts"); });
-    h += '</div>';
-    if(!sameAsDefault()) h += '<button class="link" data-reset="1">Back to the starting workout</button>';
+    state.extras.forEach(function(id,j){
+      h += '<div class="mcard"><button class="row" data-move="'+id+'" data-from="workouts">'
+        + '<div class="info"><div class="num">Move '+(DEFAULT_WORKOUT.length+j+1)+'</div><div class="name">'+esc(MOVES[id].name)+'</div></div>'
+        + '<div class="chev">&rsaquo;</div></button>'
+        + '<button class="swapbtn" data-remove="'+id+'">Remove</button></div>';
+    });
+    if(addable().some(function(id){ return state.extras.indexOf(id)<0; })) h += '<button class="addmore" data-addmore="1">+ Add a move</button>';
+    if(!sameAsDefault() || state.extras.length) h += '<div class="askline"><button class="asklink" data-reset="1">Back to the starting workout</button></div>';
     if(QUESTION_FORM_ID) h += '<div class="askline"><button class="asklink" data-ask="1">Have a question? Ask us</button></div>';
     $("s-workouts").innerHTML = h;
   }
@@ -584,6 +608,21 @@ nav button.on{color:var(--gold)}
     }, {passive:true});
   })();
 
+  // The buttons at the bottom of a move page: trade it in, add it, or take it back out.
+  function moveActions(id){
+    var m = MOVES[id], si = slotOf(id), h = '';
+    if(state.workout.indexOf(id)>=0) return '<p class="note">This move is in your workout.</p>';
+    if(state.extras.indexOf(id)>=0) return '<p class="note">This move is in your workout.</p><button class="link" data-remove="'+id+'" data-stay="1" style="margin-top:12px">Remove from my workout</button>';
+    if(si>=0){
+      h += '<button class="link" data-use="'+id+'" data-slot="'+si+'" data-go="1" style="margin-top:12px">Swap into my workout</button>'
+        + '<p class="note">This replaces '+esc(MOVES[state.workout[si]].name)+'.</p>';
+    }
+    if(m.set==="gym"){
+      h += '<button class="link" data-addone="'+id+'" style="margin-top:12px">+ Add to my workout</button>'
+        + '<p class="note">This adds it after your other moves.</p>';
+    }
+    return h;
+  }
   function openMove(id, from){
     var m = MOVES[id]; if(!m) return;
     var scr = $("s-"+from);
@@ -606,15 +645,7 @@ nav button.on{color:var(--gold)}
       t.helps.forEach(function(mid){ h += '<button class="chip" data-muscle="'+mid+'">'+esc(MUSCLES[mid].name)+'</button>'; });
       h += '</div>';
     }
-    var si = slotOf(id);
-    if(si>=0){
-      if(state.workout[si]!==id){
-        h += '<button class="link" data-use="'+id+'" data-slot="'+si+'" data-go="1" style="margin-top:12px">Swap into my workout</button>'
-          + '<p class="note">This replaces '+esc(MOVES[state.workout[si]].name)+'.</p>';
-      } else {
-        h += '<p class="note">This move is in your workout.</p>';
-      }
-    }
+    h += '<div id="move-actions">'+moveActions(id)+'</div>';
     $("move").innerHTML = h;
     if(!$("move").classList.contains("on")) pushLayer();
     $("move").classList.add("on");
@@ -658,7 +689,7 @@ nav button.on{color:var(--gold)}
       toast(MOVES[uid].name+" is in your workout now");
     }
     else if(el.hasAttribute("data-reset")){
-      state.workout = DEFAULT_WORKOUT.slice(); saveWorkout(); renderWorkouts();
+      state.workout = DEFAULT_WORKOUT.slice(); saveWorkout(); state.extras = []; saveExtras(); renderWorkouts();
       toast("Starting workout restored");
     }
     else if(el.hasAttribute("data-all")) setPicking(!state.picking);
@@ -717,6 +748,63 @@ nav button.on{color:var(--gold)}
     openOverlay('<h2>Put this on your home screen</h2>'+hsBlock()+'<button class="link" id="ov-close">Got it</button>');
     $("ov-close").addEventListener("click", function(){ try{ localStorage.setItem(HS_KEY,"1"); }catch(err){} closeOverlay(); });
   }
+  // Add a move: a short "ready to add more?" pop-up first, then the list of machines.
+  function showAddIntro(){
+    openOverlay('<button class="back" id="ov-back">&lsaquo; Back to workout</button><h2>Ready to add more?</h2>'
+      + '<p>Your three moves are a full workout. When they feel routine, you can add another move.</p>'
+      + '<button class="link solid" id="ov-go">Show me the moves</button>'
+      + '<div class="askline"><button class="asklink" id="ov-no">Not now</button></div>');
+    $("ov-back").addEventListener("click", closeOverlay);
+    $("ov-no").addEventListener("click", closeOverlay);
+    $("ov-go").addEventListener("click", showAddList);
+  }
+  function showAddList(){
+    var o = $("overlay"), keep = o.classList.contains("on") ? o.scrollTop : 0;
+    var h = '<button class="back" id="ov-back">&lsaquo; Back to workout</button><h2>Add a move</h2>'
+      + '<p>Tap Add on any move. You can add more than one.</p>';
+    var ids = addable();
+    AREAS.forEach(function(area){
+      var list = ids.filter(function(id){ return MOVES[id].area===area; });
+      if(!list.length) return;
+      h += '<div class="group"><h3>'+area+'</h3>';
+      list.forEach(function(id){
+        var on = state.extras.indexOf(id)>=0;
+        h += '<div class="optcard addrow"><img class="vthumb" src="https://i.ytimg.com/vi/'+MOVES[id].url+'/mqdefault.jpg" alt="" width="56" height="56" loading="lazy" onerror="this.style.display=\'none\'">'
+          + '<div class="info"><div class="name">'+esc(MOVES[id].name)+'</div></div>'
+          + (on ? '<button class="addbtn on" data-remove="'+id+'" data-list="1" aria-label="Remove '+esc(MOVES[id].name)+'">Added &#10003;</button>'
+                : '<button class="addbtn" data-add="'+id+'" aria-label="Add '+esc(MOVES[id].name)+'">+ Add</button>')
+          + '</div>';
+      });
+      h += '</div>';
+    });
+    h += '<button class="link solid" id="ov-done">Done</button>';
+    openOverlay(h);
+    o.scrollTop = keep;
+    $("ov-back").addEventListener("click", closeOverlay);
+    $("ov-done").addEventListener("click", closeOverlay);
+  }
+  document.addEventListener("click", function(e){
+    var el = e.target.closest ? e.target.closest("[data-addmore],[data-add],[data-addone],[data-remove]") : null;
+    if(!el) return;
+    var id;
+    if(el.hasAttribute("data-addmore")) showAddIntro();
+    else if(el.hasAttribute("data-add")){
+      id = el.getAttribute("data-add");
+      if(addExtra(id)){ showAddList(); toast(MOVES[id].name+" is in your workout now"); }
+    }
+    else if(el.hasAttribute("data-addone")){
+      id = el.getAttribute("data-addone");
+      if(addExtra(id)){ var ma = $("move-actions"); if(ma) ma.innerHTML = moveActions(id); toast(MOVES[id].name+" is in your workout now"); }
+    }
+    else if(el.hasAttribute("data-remove")){
+      id = el.getAttribute("data-remove");
+      if(removeExtra(id)){
+        if(el.hasAttribute("data-list")) showAddList();
+        else if(el.hasAttribute("data-stay")){ var mb = $("move-actions"); if(mb) mb.innerHTML = moveActions(id); }
+        toast(MOVES[id].name+" removed");
+      }
+    }
+  });
   function showQuestion(){
     openOverlay('<button class="back" id="ov-back">&lsaquo; Back</button><h2>Ask us a question</h2>'
       + '<iframe src="https://tally.so/embed/'+encodeURIComponent(QUESTION_FORM_ID)+'?transparentBackground=1&hideTitle=1" title="Ask us a question"></iframe>');
