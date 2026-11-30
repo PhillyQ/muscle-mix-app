@@ -6,7 +6,7 @@
 <title>Muscle Mix</title>
 <link rel="apple-touch-icon" href="muscle-mix-icon-180.png">
 <meta name="apple-mobile-web-app-title" content="Muscle Mix">
-<meta name="mm-version" content="2026-11-30-3">
+<meta name="mm-version" content="2026-11-30-4">
 <link rel="manifest" href="manifest.webmanifest">
 <style>
 :root{--bg:#1C1B17;--panel:#26251f;--line:#3a382f;--gold:#DB9928;--gold-d:rgba(219,153,40,.55);--text:#FAF7F0;--mute:#CDC7B8}
@@ -677,7 +677,27 @@ nav button.on{color:var(--gold)}
     state.tab = t;
     ["workouts","library","muscles","basics"].forEach(function(n){ $("s-"+n).classList.toggle("on", n===t); });
     Array.prototype.forEach.call(document.querySelectorAll("nav button"), function(b){ b.classList.toggle("on", b.getAttribute("data-tab")===t); });
+    if(state.fresh && state.fresh[t]){ delete state.fresh[t]; resetTab(t); }
   }
+  // Tabs keep her place while she moves between them. Two ways back to the start:
+  // tapping the tab she is already on, and coming back to the app after a long time away.
+  function resetTab(t){
+    if(t==="workouts") renderWorkouts();
+    else if(t==="library"){ state.libMode = "gym"; renderLibrary(); }
+    else if(t==="muscles"){ if(state.picking) setPicking(false); state.muscle = "quads"; updateMuscle(); }
+    $("s-"+t).scrollTop = 0;
+  }
+  var hiddenAt = 0, AWAY_MS = 30 * 60 * 1000;
+  function freshStart(){
+    if($("overlay").classList.contains("on")){ if($("ov-close")) return; closeOverlay(); }
+    state.fresh = {library:1, muscles:1, basics:1};
+    showTab("workouts");
+    resetTab("workouts");
+  }
+  document.addEventListener("visibilitychange", function(){
+    if(document.visibilityState === "hidden") hiddenAt = Date.now();
+    else if(hiddenAt && Date.now() - hiddenAt > AWAY_MS){ hiddenAt = 0; freshStart(); }
+  });
   var toastTimer;
   function toast(msg){ var t=$("toast"); t.textContent=msg; t.classList.add("on"); clearTimeout(toastTimer); toastTimer=setTimeout(function(){t.classList.remove("on");},1800); }
 
@@ -689,7 +709,11 @@ nav button.on{color:var(--gold)}
       pn.classList.toggle("on", on); el.classList.toggle("on", on); el.setAttribute("aria-expanded", on);
       el.textContent = "Swap";
     }
-    else if(el.hasAttribute("data-tab")) showTab(el.getAttribute("data-tab"));
+    else if(el.hasAttribute("data-tab")){
+      var tt = el.getAttribute("data-tab"), same = state.tab===tt && !$("move").classList.contains("on");
+      showTab(tt);
+      if(same) resetTab(tt);
+    }
     else if(el.hasAttribute("data-move")) openMove(el.getAttribute("data-move"), el.getAttribute("data-from"));
     else if(el.hasAttribute("data-mode")){
       state.libMode = el.getAttribute("data-mode");
