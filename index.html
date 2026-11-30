@@ -6,7 +6,7 @@
 <title>Muscle Mix</title>
 <link rel="apple-touch-icon" href="muscle-mix-icon-180.png">
 <meta name="apple-mobile-web-app-title" content="Muscle Mix">
-<meta name="mm-version" content="2026-11-29-2">
+<meta name="mm-version" content="2026-11-30-1">
 <link rel="manifest" href="manifest.webmanifest">
 <style>
 :root{--bg:#1C1B17;--panel:#26251f;--line:#3a382f;--gold:#DB9928;--gold-d:rgba(219,153,40,.55);--text:#FAF7F0;--mute:#CDC7B8}
@@ -54,6 +54,11 @@ p{font-size:18px;line-height:1.45;margin:0 0 12px}
 .swapbtn.on{background:var(--gold);color:#1C1B17}
 .swappanel{display:none;margin:0 0 16px;padding:0 0 4px 12px;border-left:3px solid var(--gold-d)}
 .swappanel.on{display:block}
+.optcard{display:flex;align-items:center;gap:2px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:4px 4px 4px 0;margin-bottom:10px}
+.swappanel .optcard .row{flex:1;min-width:0;min-height:64px;margin:0;border:0;background:transparent;padding:8px 6px 8px 14px}
+.addbtn{flex:none;min-height:48px;padding:0 14px;border:2px solid var(--gold);border-radius:12px;background:transparent;color:var(--gold);font:inherit;font-size:16px;font-weight:700;white-space:nowrap;cursor:pointer}
+.addbtn:active{background:var(--gold);color:#1C1B17}
+.chevbtn{flex:none;min-height:48px;padding:0 6px 0 8px;border:0;background:none;cursor:pointer}
 .swappanel .row{min-height:64px;margin-bottom:10px}
 .swappanel .ph{margin-bottom:10px}
 .swappanel p{font-size:17px}
@@ -440,8 +445,9 @@ nav button.on{color:var(--gold)}
         h += '<div class="swappanel" id="swap-'+id+'">';
         SLOTS[i].forEach(function(x){
           if(x===id) return;
-          h += moveRow(x,"workouts");
-          h += '<button class="usebtn" data-use="'+x+'" data-slot="'+i+'">Use this instead</button>';
+          h += '<div class="optcard"><button class="row" data-move="'+x+'" data-from="workouts"><div class="info"><div class="name">'+esc(MOVES[x].name)+'</div></div></button>'
+            + '<button class="addbtn" data-use="'+x+'" data-slot="'+i+'" aria-label="Add '+esc(MOVES[x].name)+' in place of '+esc(m.name)+'">+ Add</button>'
+            + '<button class="chevbtn" data-move="'+x+'" data-from="workouts" aria-hidden="true" tabindex="-1"><span class="chev">&rsaquo;</span></button></div>';
         });
         h += '</div>';
       }
