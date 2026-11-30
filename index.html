@@ -6,7 +6,7 @@
 <title>Muscle Mix</title>
 <link rel="apple-touch-icon" href="muscle-mix-icon-180.png">
 <meta name="apple-mobile-web-app-title" content="Muscle Mix">
-<meta name="mm-version" content="2026-11-30-4">
+<meta name="mm-version" content="2026-11-30-5">
 <link rel="manifest" href="manifest.webmanifest">
 <style>
 :root{--bg:#1C1B17;--panel:#26251f;--line:#3a382f;--gold:#DB9928;--gold-d:rgba(219,153,40,.55);--text:#FAF7F0;--mute:#CDC7B8}
@@ -109,6 +109,7 @@ nav button.on{color:var(--gold)}
 .ln{fill:none;stroke:#1C1B17;stroke-width:1;stroke-linecap:round}
 .m{fill:#7b4a40;stroke:#1C1B17;stroke-width:1;stroke-linejoin:round}
 .m.tap{cursor:pointer}
+.bodymap.mini figure{cursor:pointer}
 .m.sel,.m.main{fill:#DB9928}
 .m.helps{fill:#8a6524}
 .m.dim,.m.off{fill:#463d36}
@@ -649,8 +650,9 @@ nav button.on{color:var(--gold)}
       + (m.why ? '<div class="lab">Why it\'s here</div><p class="mline">'+esc(m.why)+'</p>' : '')
       + '<div class="lab">What it works</div><p class="big">'+esc(m.works)+'</p>';
     if(t){
-      var clsOf = function(mid){ return t.main.indexOf(mid)>=0 ? "main" : (t.helps.indexOf(mid)>=0 ? "helps" : "dim"); };
-      h += '<div class="bodymap mini"><figure><figcaption>Front</figcaption>'+bodySvg("front",clsOf,false)+'</figure><figure><figcaption>Back</figcaption>'+bodySvg("back",clsOf,false)+'</figure></div>';
+      var clsOf = function(mid){ if(t.main.indexOf(mid)>=0) return "main"; if(t.helps.indexOf(mid)>=0) return "helps"; var mv = movesFor(mid); return (mv.main.length || mv.helps.length) ? "dim" : "off"; };
+      var fig = ' data-muscle="'+t.main[0]+'"';
+      h += '<div class="bodymap mini"><figure'+fig+'><figcaption>Front</figcaption>'+bodySvg("front",clsOf,true)+'</figure><figure'+fig+'><figcaption>Back</figcaption>'+bodySvg("back",clsOf,true)+'</figure></div>';
       h += '<div class="legend"><span><i style="background:#DB9928"></i>Does most of the work</span>'
         + (t.helps.length ? '<span><i style="background:#8a6524"></i>Helps</span>' : '') + '</div>';
       h += '<div class="chips">';
