@@ -68,6 +68,13 @@ p{font-size:18px;line-height:1.45;margin:0 0 12px}
 .ytlink{display:inline-block;margin-top:10px;font-size:15px;color:var(--gold);text-decoration:underline}
 #overlay{position:absolute;inset:0;z-index:30;background:var(--bg);overflow-y:auto;padding:16px 20px 28px;display:none}
 #overlay.on{display:block}
+#overlay.dim{background:rgba(0,0,0,.72);padding:18px;overflow:hidden}
+#overlay.on.dim{display:flex;align-items:center;justify-content:center}
+.sheet{width:100%;max-height:100%;overflow-y:auto;background:var(--bg);border:1px solid var(--line);border-radius:18px;padding:18px 16px 12px;box-shadow:0 10px 40px rgba(0,0,0,.6)}
+.sheet h2{margin:0 0 10px}
+.sheet .warn{display:flex;align-items:center;gap:8px;color:var(--gold);font-weight:700;font-size:17px;margin:0 0 10px}
+.sheet .warn svg{flex:none;width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sheet .notnow{display:block;width:100%;min-height:48px;margin:6px 0 0;border:0;background:none;color:var(--mute);font:inherit;font-size:17px;text-decoration:underline;cursor:pointer}
 #overlay iframe{display:block;width:100%;height:520px;border:0;background:transparent}
 .hs-icon{display:block;width:84px;height:84px;border-radius:18px;margin:4px 0 14px}
 .steps{margin:0 0 14px;padding-left:26px}
@@ -471,8 +478,11 @@ nav button.on{color:var(--gold)}
         + '<div class="chev">&rsaquo;</div></button>'
         + '<button class="swapbtn" data-remove="'+id+'">Remove</button></div>';
     });
-    h += '<div class="group"><h3>Want more?</h3><p>Tap a move to see what adding it does.</p>';
-    MORE.forEach(function(id){ if(state.workout.indexOf(id)<0 && state.extras.indexOf(id)<0) h += moveRow(id,"workouts"); });
+    h += '<div class="group"><h3>Want more?</h3><p>Tap + Add to put one after your three moves.</p>';
+    MORE.forEach(function(id){ if(state.workout.indexOf(id)<0 && state.extras.indexOf(id)<0){
+      h += '<div class="mcard"><button class="row" data-move="'+id+'" data-from="workouts"><div class="info"><div class="name">'+esc(MOVES[id].name)+'</div></div><div class="chev">&rsaquo;</div></button>'
+        + '<button class="swapbtn" data-ask-add="'+id+'" aria-label="Add '+esc(MOVES[id].name)+' to my workout">+ Add</button></div>';
+    } });
     h += '</div>';
     if(!sameAsDefault() || state.extras.length) h += '<button class="link" data-reset="1">Back to the starting workout</button>';
     if(QUESTION_FORM_ID) h += '<div class="askline"><button class="asklink" data-ask="1">Have a question? Ask us</button></div>';
@@ -603,7 +613,7 @@ nav button.on{color:var(--gold)}
     }, {passive:true});
   })();
 
-  function guideBlock(id, si){
+  function noteFor(id, si){
     var m = MOVES[id], t = TARGETS[id] || {main:[],helps:[]};
     var cur = state.workout.concat(state.extras), n = cur.length + 1, a = m.area;
     var areaWord = {Legs:"leg",Push:"pushing",Pull:"pulling",Core:"core"}[a];
@@ -612,12 +622,13 @@ nav button.on{color:var(--gold)}
     var curName = si>=0 ? MOVES[state.workout[si]].name : "";
     var sameArea = cur.some(function(c){ return MOVES[c].area===a; });
     var shareMain = cur.some(function(c){ var ct = TARGETS[c]; return ct && ct.main.some(function(x){ return t.main.indexOf(x)>=0; }); });
-    var isLong = n >= 6, gives, costs, doit;
+    var isLong = n >= 6, gives, costs, doit, kind = "gap";
     if(isLong){
       gives = "More work for " + works + ".";
       costs = "This makes " + n + " moves. That is a lot for one visit, and the last moves get your leftover effort.";
       doit = "Keep today at " + (n-1) + " and do this one next time.";
     } else if(((a==="Push"||a==="Pull") && sameArea) || shareMain){
+      kind = "doubles";
       gives = "More work for " + works + ".";
       costs = "That makes " + k + " " + areaWord + " moves in one visit, and a longer visit.";
       doit = si>=0 ? "Trade it for " + curName + ", unless more " + areaWord + " work is your plan." : "Add it only if more " + areaWord + " work is your plan.";
@@ -629,15 +640,26 @@ nav button.on{color:var(--gold)}
     var counts = {}; cur.concat([id]).forEach(function(c){ var ar = MOVES[c].area; counts[ar] = (counts[ar]||0)+1; });
     var pills = '';
     ["Legs","Push","Pull","Core"].forEach(function(ar){ if(counts[ar]) pills += '<span class="pill'+(counts[ar]>=2?' two':'')+'">'+ar+' '+counts[ar]+'</span>'; });
-    var h = '<div class="lab">If you add this</div>'
-      + '<div class="gcard'+(isLong?' long':'')+'">'
+    var card = '<div class="gcard'+(isLong?' long':'')+'">'
       + '<h4>Gives you</h4><p>'+esc(gives)+'</p>'
       + '<h4>Costs you</h4><p>'+esc(costs)+'</p>'
       + '<h4 class="g3">What we\'d do</h4><p>'+esc(doit)+'</p></div>'
-      + '<p class="note">Your workout after</p><div class="pills">'+pills+'</div>'
-      + '<button class="link" data-add="'+esc(id)+'" style="margin-top:14px">'+(isLong?'Add anyway':'Add to my workout')+'</button>';
-    if(si>=0) h += '<button class="link" data-use="'+esc(id)+'" data-slot="'+si+'" data-go="1" style="margin-top:10px">Swap it for '+esc(curName)+' instead</button>';
-    return h;
+      + '<p class="note">Your workout after</p><div class="pills">'+pills+'</div>';
+    var warn = isLong ? "Heads up. That is a lot for one visit." : (kind==="doubles" ? "Heads up before you add." : "");
+    return {card:card, warn:warn, isLong:isLong, curName:curName};
+  }
+  function showAddPopup(id){
+    var m = MOVES[id]; if(!m || m.set!=="gym" || state.workout.indexOf(id)>=0 || state.extras.indexOf(id)>=0) return;
+    var si = slotOf(id), g = noteFor(id, si);
+    var h = '<div class="sheet" role="dialog" aria-modal="true"><h2>Add '+esc(m.name)+'?</h2>';
+    if(g.warn) h += '<p class="warn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 21h20L12 3z"/><path d="M12 10v5"/><path d="M12 18h.01"/></svg><span>'+esc(g.warn)+'</span></p>';
+    h += g.card
+      + '<button class="link" data-add="'+esc(id)+'" style="margin-top:14px">'+(g.isLong?'Add anyway':'Add to my workout')+'</button>';
+    if(si>=0) h += '<button class="link" data-use="'+esc(id)+'" data-slot="'+si+'" data-go="1" style="margin-top:10px">Swap it for '+esc(g.curName)+' instead</button>';
+    h += '<button class="notnow" id="notnow">Not now</button></div>';
+    openOverlay(h);
+    $("overlay").classList.add("dim");
+    $("notnow").addEventListener("click", closeOverlay);
   }
   function openMove(id, from){
     var m = MOVES[id]; if(!m) return;
@@ -669,7 +691,7 @@ nav button.on{color:var(--gold)}
       h += '<p class="note">This move is in your workout.</p>'
         + '<button class="link" data-remove="'+esc(id)+'" style="margin-top:12px">Take it out of my workout</button>';
     } else if(m.set==="gym"){
-      h += guideBlock(id, si);
+      h += '<button class="link" data-ask-add="'+esc(id)+'" style="margin-top:12px">Add to my workout</button>';
     }
     $("move").innerHTML = h;
     if(!$("move").classList.contains("on")) pushLayer();
@@ -694,7 +716,7 @@ nav button.on{color:var(--gold)}
   function toast(msg){ var t=$("toast"); t.textContent=msg; t.classList.add("on"); clearTimeout(toastTimer); toastTimer=setTimeout(function(){t.classList.remove("on");},1800); }
 
   document.addEventListener("click", function(e){
-    var el = e.target.closest ? e.target.closest("[data-tab],[data-move],[data-mode],[data-swap],[data-use],[data-add],[data-remove],[data-reset],[data-muscle],[data-all]") : null;
+    var el = e.target.closest ? e.target.closest("[data-tab],[data-move],[data-mode],[data-swap],[data-use],[data-add],[data-ask-add],[data-remove],[data-reset],[data-muscle],[data-all]") : null;
     if(!el) return;
     if(el.hasAttribute("data-swap")){
       var id = el.getAttribute("data-swap"), pn = $("swap-"+id), on = !pn.classList.contains("on");
@@ -709,12 +731,15 @@ nav button.on{color:var(--gold)}
     }
     else if(el.hasAttribute("data-use")){
       var uid = el.getAttribute("data-use"), us = parseInt(el.getAttribute("data-slot"),10);
+      closeOverlay();
       setWorkoutMove(us, uid);
       if(el.hasAttribute("data-go")) showTab("workouts");
       toast(MOVES[uid].name+" is in your workout now");
     }
+    else if(el.hasAttribute("data-ask-add")) showAddPopup(el.getAttribute("data-ask-add"));
     else if(el.hasAttribute("data-add")){
       var aid = el.getAttribute("data-add");
+      closeOverlay();
       if(MOVES[aid] && MOVES[aid].set==="gym" && state.workout.indexOf(aid)<0 && state.extras.indexOf(aid)<0){
         state.extras.push(aid); saveExtras(); renderWorkouts();
         if($("move").classList.contains("on")) openMove(aid, state.openFrom || "workouts");
@@ -781,8 +806,8 @@ nav button.on{color:var(--gold)}
     return '<div class="hs"><img class="hs-icon" src="muscle-mix-icon-180.png" alt="">'
       + '<p>Then you can open the app with one tap, like any other app on your phone.</p>'+stepsHtml()+'</div>';
   }
-  function openOverlay(html){ var o=$("overlay"); if(!o.classList.contains("on")) pushLayer(); o.innerHTML=html; o.classList.add("on"); o.scrollTop=0; }
-  function closeOverlay(){ var o=$("overlay"); if(o.classList.contains("on")) popLayer(); o.classList.remove("on"); o.innerHTML=""; }
+  function openOverlay(html){ var o=$("overlay"); if(!o.classList.contains("on")) pushLayer(); o.classList.remove("dim"); o.innerHTML=html; o.classList.add("on"); o.scrollTop=0; }
+  function closeOverlay(){ var o=$("overlay"); if(o.classList.contains("on")) popLayer(); o.classList.remove("on"); o.classList.remove("dim"); o.innerHTML=""; }
   function showHomeScreen(){
     openOverlay('<h2>Put this on your home screen</h2>'+hsBlock()+'<button class="link" id="ov-close">Got it</button>');
     $("ov-close").addEventListener("click", function(){ try{ localStorage.setItem(HS_KEY,"1"); }catch(err){} closeOverlay(); });
@@ -792,6 +817,7 @@ nav button.on{color:var(--gold)}
       + '<iframe src="https://tally.so/embed/'+encodeURIComponent(QUESTION_FORM_ID)+'?transparentBackground=1&hideTitle=1" title="Ask us a question"></iframe>');
     $("ov-back").addEventListener("click", closeOverlay);
   }
+  $("overlay").addEventListener("click", function(e){ if(e.target===$("overlay") && $("overlay").classList.contains("dim")) closeOverlay(); });
   document.addEventListener("click", function(e){
     var el = e.target.closest ? e.target.closest("[data-ask]") : null;
     if(el){ showQuestion(); }
