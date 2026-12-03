@@ -6,7 +6,7 @@
 <title>Muscle Mix</title>
 <link rel="apple-touch-icon" href="muscle-mix-icon-180.png">
 <meta name="apple-mobile-web-app-title" content="Muscle Mix">
-<meta name="mm-version" content="2026-12-03-1">
+<meta name="mm-version" content="2026-12-03-3">
 <link rel="manifest" href="manifest.webmanifest">
 <style>
 :root{--bg:#1C1B17;--panel:#26251f;--line:#3a382f;--gold:#DB9928;--gold-d:rgba(219,153,40,.55);--text:#FAF7F0;--mute:#CDC7B8}
@@ -139,6 +139,24 @@ nav button.on{color:var(--gold)}
 .miss p{margin:0;display:flex;gap:10px;font-size:18px;line-height:1.35}.miss p+p{margin-top:8px}
 .miss span{flex:none;width:22px;font-weight:700;text-align:center}
 .miss .bad span{color:#e07a5f}.miss .good span{color:#7fc79a}
+.wbtn{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:62px;min-height:48px;padding:2px 8px;border:1px solid var(--line);border-radius:12px;background:transparent;color:var(--text);font:inherit;cursor:pointer}
+.wbtn b{font-size:19px;line-height:1.1;font-weight:800}
+.wbtn span{font-size:11px;line-height:1.2;color:var(--mute);letter-spacing:.3px}
+.wbtn.empty b{color:var(--gold)}
+.wbtn.on{border-color:var(--gold)}
+.wpanel{display:none;margin:0 0 16px;padding:2px 0 4px 12px;border-left:3px solid var(--gold-d)}
+.wpanel.on{display:block}
+.wpanel .wq{font-size:17px;margin:0 0 10px}
+.wrow{display:flex;align-items:center;gap:8px;margin:0 0 10px}
+.wstep{flex:none;width:56px;min-height:52px;border:2px solid var(--gold);border-radius:12px;background:transparent;color:var(--gold);font:inherit;font-size:20px;font-weight:800;cursor:pointer}
+.winput{flex:1;min-width:0;min-height:52px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--text);font:inherit;font-size:24px;font-weight:800;text-align:center;padding:0 6px;-moz-appearance:textfield}
+.winput::-webkit-outer-spin-button,.winput::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.wsave{flex:none;min-height:52px;padding:0 18px;border:0;border-radius:12px;background:var(--gold);color:#1C1B17;font:inherit;font-size:17px;font-weight:700;cursor:pointer}
+.wpanel .note{margin:0 0 6px}
+.hday{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px}
+.hday .hd{font-weight:700;font-size:18px;margin:0 0 4px}
+.hday p{margin:0;font-size:16px;color:var(--mute);line-height:1.45}
+.hsum{font-size:18px;margin:0 0 6px}
 .donebox{margin:14px 0 6px;text-align:center}
 .donebtn{display:block;width:100%;min-height:60px;border:0;border-radius:16px;background:var(--gold);color:#1C1B17;font:inherit;font-size:19px;font-weight:700;cursor:pointer}
 .donebtn.on{background:transparent;border:2px solid #7fc79a;color:#7fc79a}
@@ -254,6 +272,18 @@ nav button.on{color:var(--gold)}
 (function(){
   // Question box switch. Leave empty and the question card and link are hidden.
   var QUESTION_FORM_ID = "KpVGlA";
+  // Anonymous usage counter (GoatCounter: no cookies, no personal data). Off while the code is empty.
+  var COUNTER_CODE = "";
+  (function(){
+    if(!COUNTER_CODE || location.protocol==="file:") return;
+    var sc = document.createElement("script");
+    sc.async = true; sc.src = "https://gc.zgo.at/count.js";
+    sc.setAttribute("data-goatcounter", "https://"+COUNTER_CODE+".goatcounter.com/count");
+    document.head.appendChild(sc);
+  })();
+  function track(name){
+    try{ if(COUNTER_CODE && window.goatcounter && window.goatcounter.count) window.goatcounter.count({path:name, title:name, event:true}); }catch(err){}
+  }
   var HS_KEY = "mm_homescreen_seen";
   /* Update check: on open and each time the app comes back to the front, ask the server for the newest copy (never the saved one). If its version differs, load it once. */
   var VER_KEY = "mm_reloaded_for", checking = false;
@@ -285,6 +315,7 @@ nav button.on{color:var(--gold)}
     "chest-press":{name:"Chest Press",area:"Push",set:"gym",works:"Your chest, the front of your shoulders, and the back of your upper arms.",tip:"Set the handles at mid-chest, and keep your shoulder blades back against the pad.",miss:["Your shoulders shrug up toward your ears.","Keep your shoulders down and back as you press."],url:"txE0UCrmee0"},
     "shoulder-press":{name:"Shoulder Press",area:"Push",set:"gym",works:"Your shoulders and the back of your upper arms.",tip:"Keep your back flat on the pad. Don't arch to push the weight up.",miss:["The seat is too low, so the handles start above your shoulders.","Set the seat so the handles start at shoulder height."],url:"Q6mJ8D7mMNQ"},
     "lat-pull":{name:"Lat Pull",area:"Pull",set:"gym",works:"The large muscles of your upper back and the front of your upper arms.",tip:"Pull your elbows down toward your back pockets, not your hands to your chest.",miss:["Leaning far back and yanking the bar down.","Sit tall with a slight lean, and pull smoothly to your upper chest."],url:"TFwwnh-Nvaw"},
+    "seated-row":{name:"Seated Row",area:"Pull",set:"gym",works:"The muscles between your shoulder blades, the wide muscles of your back, and the front of your upper arms.",tip:"Shoulder blades back first, then bend your elbows. Pull toward your belly and sit tall.",miss:["Rocking your whole body back to move the weight.","Stay tall and still. Only your shoulder blades and arms move."],url:"5LZF2pgKyc0"},
     "abs-machine":{name:"Abs machine",area:"Core",set:"gym",works:"The muscles across the front of your stomach.",tip:"Curl your ribs toward your hips. Don't pull with your arms.",miss:["Too much weight, so your whole body rocks.","Go lighter and move only through your middle."],url:"tyVUc0jgwlw"},
     "starfish":{name:"Starfish",set:"home",works:"The muscles of your lower back.",why:"Your lower back holds you up whenever you bend over to garden or pick something up. This trains it with no weights.",url:"ph3Op-n5c64"},
     "plank":{name:"Plank",set:"home",works:"The muscles across the front and sides of your stomach.",why:"Your core's main job is holding your spine still while the rest of you works, like carrying groceries. The plank practices exactly that.",url:"NxJYYnKwiN8"},
@@ -327,6 +358,7 @@ nav button.on{color:var(--gold)}
     "chest-press":{main:["chest"],helps:["shoulders","triceps"]},
     "shoulder-press":{main:["shoulders"],helps:["triceps","traps"]},
     "lat-pull":{main:["lats"],helps:["biceps","midback"]},
+    "seated-row":{main:["midback","lats"],helps:["biceps","shoulders"]},
     "abs-machine":{main:["abs"],helps:["obliques"]},
     "starfish":{main:["lowback"],helps:[]},
     "plank":{main:["abs"],helps:["obliques"]},
@@ -334,7 +366,7 @@ nav button.on{color:var(--gold)}
   };
 
   // Swap slots. Position i of the workout always holds one move from SLOTS[i].
-  var SLOTS = [["leg-press","leg-extension","glute-machine"],["chest-press","shoulder-press"],["lat-pull"]];
+  var SLOTS = [["leg-press","leg-extension","glute-machine"],["chest-press","shoulder-press"],["lat-pull","seated-row"]];
   var DEFAULT_WORKOUT = ["leg-press","chest-press","lat-pull"];
 
   // Body map shapes. Left half is drawn and mirrored, except centre shapes (c:1).
@@ -438,7 +470,7 @@ nav button.on{color:var(--gold)}
     return ok ? w : DEFAULT_WORKOUT.slice();
   }
   function saveWorkout(){ try{ localStorage.setItem("mm_workout_v1", JSON.stringify(state.workout)); }catch(err){} }
-  function setWorkoutMove(i, id){ state.workout[i] = id; saveWorkout(); renderWorkouts(); }
+  function setWorkoutMove(i, id){ state.workout[i] = id; saveWorkout(); renderWorkouts(); track("swap-"+id); }
   function slotOf(id){ for(var i=0;i<SLOTS.length;i++){ if(SLOTS[i].indexOf(id)>=0) return i; } return -1; }
   function sameAsDefault(){ for(var i=0;i<DEFAULT_WORKOUT.length;i++){ if(state.workout[i]!==DEFAULT_WORKOUT[i]) return false; } return true; }
   // Added moves (Move 4 and on). Saved on her phone only, beside the three core moves.
@@ -451,7 +483,7 @@ nav button.on{color:var(--gold)}
   function saveExtras(){ try{ localStorage.setItem("mm_extras_v1", JSON.stringify(state.extras)); }catch(err){} }
   function inWorkout(id){ return state.workout.indexOf(id)>=0 || state.extras.indexOf(id)>=0; }
   function addable(){ return Object.keys(MOVES).filter(function(id){ return state.workout.indexOf(id)<0; }); }
-  function addExtra(id){ if(!MOVES[id] || inWorkout(id)) return false; state.extras.push(id); saveExtras(); renderWorkouts(); return true; }
+  function addExtra(id){ if(!MOVES[id] || inWorkout(id)) return false; state.extras.push(id); saveExtras(); renderWorkouts(); track("add-"+id); return true; }
   function removeExtra(id){ var k = state.extras.indexOf(id); if(k<0) return false; state.extras.splice(k,1); saveExtras(); renderWorkouts(); return true; }
   state.extras = loadExtras();
   // Workout log. One entry per day she taps "I did this workout". Saved on her phone only.
@@ -462,10 +494,47 @@ nav button.on{color:var(--gold)}
   }
   function saveLog(){ try{ localStorage.setItem("mm_log_v1", JSON.stringify(state.log.slice(-400))); }catch(err){} }
   function doneToday(){ var k = dayKey(new Date()); return state.log.some(function(e){ return e.d===k; }); }
+  // The weight she used last time on each machine. Saved on her phone only.
+  function loadWeights(){
+    var x = null, out = {};
+    try{ x = JSON.parse(localStorage.getItem("mm_weights_v1")); }catch(err){ x = null; }
+    if(x && typeof x==="object") Object.keys(x).forEach(function(id){
+      var v = x[id]; if(MOVES[id] && v && typeof v.w==="number" && isFinite(v.w) && v.w>0) out[id] = {w:v.w, d:typeof v.d==="string"?v.d:""};
+    });
+    return out;
+  }
+  function saveWeights(){ try{ localStorage.setItem("mm_weights_v1", JSON.stringify(state.weights)); }catch(err){} }
+  function hasWeight(id){ return MOVES[id] && MOVES[id].set==="gym"; }
+  function fmtW(n){ return String(Math.round(n*10)/10); }
+  function snapshotWeights(ids){ var o = {}; ids.forEach(function(id){ if(state.weights[id]) o[id] = state.weights[id].w; }); return o; }
+  function setWeight(id, n){
+    var k = dayKey(new Date());
+    if(n>0) state.weights[id] = {w:n, d:k}; else delete state.weights[id];
+    saveWeights();
+    state.log.forEach(function(e){ if(e.d===k){ if(!e.w) e.w = {}; if(n>0) e.w[id] = n; else delete e.w[id]; } });
+    saveLog();
+  }
+  function weightBtn(id){
+    if(!hasWeight(id)) return '';
+    var v = state.weights[id];
+    return '<button class="wbtn'+(v?'':' empty')+'" data-weight="'+id+'" aria-expanded="false" aria-label="'+(v?'Weight last time on '+esc(MOVES[id].name)+': '+fmtW(v.w)+'. Tap to change.':'Add the weight you used on '+esc(MOVES[id].name))+'">'
+      + (v ? '<b>'+fmtW(v.w)+'</b><span>last time</span>' : '<b>+</b><span>weight</span>')+'</button>';
+  }
+  function weightPanel(id){
+    if(!hasWeight(id)) return '';
+    var v = state.weights[id];
+    return '<div class="wpanel" id="w-'+id+'">'
+      + '<p class="wq">What weight did you use on '+esc(MOVES[id].name)+'?</p>'
+      + '<div class="wrow"><button class="wstep" data-wstep="-5" data-for="'+id+'" aria-label="5 less">&minus;5</button>'
+      + '<input class="winput" id="wi-'+id+'" type="number" inputmode="decimal" min="0" step="any" value="'+(v?fmtW(v.w):'')+'" placeholder="0" aria-label="Weight">'
+      + '<button class="wstep" data-wstep="5" data-for="'+id+'" aria-label="5 more">+5</button>'
+      + '<button class="wsave" data-wsave="'+id+'">Save</button></div>'
+      + '<p class="note">Use the number on the machine. When you can do 12 reps at this weight, go up and start back at 8.</p></div>';
+  }
   function toggleDone(){
     var k = dayKey(new Date());
-    if(doneToday()) state.log = state.log.filter(function(e){ return e.d!==k; });
-    else state.log.push({d:k, m:state.workout.concat(state.extras)});
+    if(doneToday()){ state.log = state.log.filter(function(e){ return e.d!==k; }); track("undo-done"); }
+    else { var ids = state.workout.concat(state.extras); state.log.push({d:k, m:ids, w:snapshotWeights(ids)}); track("done"); }
     saveLog(); renderWorkouts();
   }
   function weekCount(){
@@ -475,10 +544,13 @@ nav button.on{color:var(--gold)}
   function doneBlock(){
     var n = weekCount(), done = doneToday();
     var h = '<div class="donebox"><button class="donebtn'+(done?' on':'')+'" data-done="1" aria-pressed="'+(done?'true':'false')+'">'+(done?'&#10003; Done today':'I did this workout')+'</button>';
-    h += '<p class="note">'+(n ? 'This week: '+n+(n<2?' of 2 workouts.':' workouts.'+(n===2?' That is your two.':'')) : 'Tap it when you finish. It keeps count of your week.')+(done?' Tap again to undo.':'')+'</p></div>';
+    h += '<p class="note">'+(n ? 'This week: '+n+(n<2?' of 2 workouts.':' workouts.'+(n===2?' That is your two.':'')) : 'Tap it when you finish. It keeps count of your week.')+(done?' Tap again to undo.':'')+'</p>';
+    if(state.log.length) h += '<button class="asklink" data-history="1">Your history</button>';
+    h += '</div>';
     return h;
   }
   state.log = loadLog();
+  state.weights = loadWeights();
   var $ = function(id){return document.getElementById(id);};
 
   function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
@@ -496,9 +568,9 @@ nav button.on{color:var(--gold)}
       var hasSwap = opts.length>0;
       h += '<div class="mcard"><button class="row" data-move="'+id+'" data-from="workouts">'
         + '<div class="info"><div class="num">Move '+(i+1)+'</div><div class="name">'+esc(m.name)+'</div></div>'
-        + '<div class="chev">&rsaquo;</div></button>';
+        + '<div class="chev">&rsaquo;</div></button>' + weightBtn(id);
       if(hasSwap) h += '<button class="swapbtn" data-swap="'+id+'" aria-expanded="false">Swap</button>';
-      h += '</div>';
+      h += '</div>' + weightPanel(id);
       if(hasSwap){
         h += '<div class="swappanel" id="swap-'+id+'">';
         opts.forEach(function(x){
@@ -512,8 +584,8 @@ nav button.on{color:var(--gold)}
     state.extras.forEach(function(id,j){
       h += '<div class="mcard"><button class="row" data-move="'+id+'" data-from="workouts">'
         + '<div class="info"><div class="num">Move '+(DEFAULT_WORKOUT.length+j+1)+'</div><div class="name">'+esc(MOVES[id].name)+'</div></div>'
-        + '<div class="chev">&rsaquo;</div></button>'
-        + '<button class="swapbtn" data-remove="'+id+'">Remove</button></div>';
+        + '<div class="chev">&rsaquo;</div></button>' + weightBtn(id)
+        + '<button class="swapbtn" data-remove="'+id+'">Remove</button></div>' + weightPanel(id);
     });
     if(addable().some(function(id){ return state.extras.indexOf(id)<0; })) h += '<button class="addmore" data-addmore="1">+ Add a move</button>';
     h += doneBlock();
@@ -685,6 +757,7 @@ nav button.on{color:var(--gold)}
   }
   function openMove(id, from){
     var m = MOVES[id]; if(!m) return;
+    track("move-"+id);
     var scr = $("s-"+from);
     state.scroll[from] = scr.scrollTop;
     state.openFrom = from;
@@ -898,6 +971,60 @@ nav button.on{color:var(--gold)}
         toast(MOVES[id].name+" removed");
       }
     }
+  });
+  var MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"], DAYS = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+  function parseDay(k){ var a = k.split("-"); return new Date(+a[0], +a[1]-1, +a[2]); }
+  function weekStart(d){ return new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay()+6)%7)); }
+  function showHistory(){
+    var log = state.log.slice().sort(function(a,b){ return a.d<b.d?1:(a.d>b.d?-1:0); });
+    var h = '<button class="back" id="ov-back">&lsaquo; Back</button><h2>Your history</h2>';
+    var n = log.length, first = parseDay(log[n-1].d);
+    h += '<p class="hsum">'+n+(n===1?' workout':' workouts')+' logged, starting '+MONTHS[first.getMonth()]+' '+first.getDate()+'.</p>';
+    // Where each weight started and where it is now.
+    var firstW = {}, lastW = {}, order = [];
+    log.slice().reverse().forEach(function(e){ if(e.w) Object.keys(e.w).forEach(function(id){ if(!MOVES[id]) return; if(!(id in firstW)){ firstW[id] = e.w[id]; order.push(id); } lastW[id] = e.w[id]; }); });
+    var moved = order.filter(function(id){ return firstW[id]!==lastW[id]; });
+    if(moved.length){
+      h += '<div class="lab">Your weights</div><div class="hday">';
+      moved.forEach(function(id){ h += '<p><b style="color:var(--text)">'+esc(MOVES[id].name)+'</b>: started at '+fmtW(firstW[id])+', now '+fmtW(lastW[id])+'.</p>'; });
+      h += '</div>';
+    }
+    var thisWk = dayKey(weekStart(new Date())), lastWkD = weekStart(new Date()); lastWkD.setDate(lastWkD.getDate()-7); var lastWk = dayKey(lastWkD), cur = null;
+    log.forEach(function(e){
+      var d = parseDay(e.d), ws = weekStart(d), wk = dayKey(ws);
+      if(wk!==cur){ cur = wk; h += '<div class="lab">'+(wk===thisWk?'This week':(wk===lastWk?'Last week':'Week of '+MONTHS[ws.getMonth()]+' '+ws.getDate()))+'</div>'; }
+      var parts = (Array.isArray(e.m)?e.m:[]).filter(function(id){ return MOVES[id]; }).map(function(id){ return '<span style="white-space:nowrap">'+esc(MOVES[id].name)+(e.w && e.w[id] ? ' '+fmtW(e.w[id]) : '')+'</span>'; });
+      h += '<div class="hday"><p class="hd">'+DAYS[d.getDay()]+', '+MONTHS[d.getMonth()]+' '+d.getDate()+'</p><p>'+(parts.length?parts.join(' &middot; '):'Workout done')+'</p></div>';
+    });
+    h += '<p class="note">Your history is saved on this phone only.</p>';
+    openOverlay(h);
+    $("ov-back").addEventListener("click", closeOverlay);
+    track("history");
+  }
+  document.addEventListener("click", function(e){
+    if(!e.target.closest) return;
+    var wb = e.target.closest("[data-weight]");
+    if(wb){
+      var id = wb.getAttribute("data-weight"), pn = $("w-"+id), on = !pn.classList.contains("on");
+      pn.classList.toggle("on", on); wb.classList.toggle("on", on); wb.setAttribute("aria-expanded", on);
+      return;
+    }
+    var st = e.target.closest("[data-wstep]");
+    if(st){
+      var inp = $("wi-"+st.getAttribute("data-for")), cur = parseFloat(inp.value); if(!isFinite(cur)) cur = 0;
+      inp.value = fmtW(Math.max(0, cur + parseFloat(st.getAttribute("data-wstep"))));
+      return;
+    }
+    var sv = e.target.closest("[data-wsave]");
+    if(sv){
+      var mid = sv.getAttribute("data-wsave"), val = parseFloat($("wi-"+mid).value);
+      if(!isFinite(val) || val<0 || val>2000) val = 0;
+      setWeight(mid, Math.round(val*10)/10); renderWorkouts();
+      toast(val>0 ? MOVES[mid].name+": "+fmtW(val)+" saved" : MOVES[mid].name+" weight cleared");
+      track("weight");
+      return;
+    }
+    if(e.target.closest("[data-history]")){ showHistory(); }
   });
   function showQuestion(){
     openOverlay('<button class="back" id="ov-back">&lsaquo; Back</button><h2>Ask us a question</h2>'
