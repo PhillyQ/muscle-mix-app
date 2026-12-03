@@ -6,7 +6,7 @@
 <title>Muscle Mix</title>
 <link rel="apple-touch-icon" href="muscle-mix-icon-180.png">
 <meta name="apple-mobile-web-app-title" content="Muscle Mix">
-<meta name="mm-version" content="2026-11-30-5">
+<meta name="mm-version" content="2026-12-03-1">
 <link rel="manifest" href="manifest.webmanifest">
 <style>
 :root{--bg:#1C1B17;--panel:#26251f;--line:#3a382f;--gold:#DB9928;--gold-d:rgba(219,153,40,.55);--text:#FAF7F0;--mute:#CDC7B8}
@@ -135,6 +135,13 @@ nav button.on{color:var(--gold)}
 .legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:15px;color:var(--mute);margin:0 0 12px}
 .legend i{display:inline-block;width:16px;height:16px;border-radius:4px;margin-right:6px;vertical-align:-2px}
 .note{font-size:16px;color:var(--mute);margin:8px 0 0}
+.miss{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.miss p{margin:0;display:flex;gap:10px;font-size:18px;line-height:1.35}.miss p+p{margin-top:8px}
+.miss span{flex:none;width:22px;font-weight:700;text-align:center}
+.miss .bad span{color:#e07a5f}.miss .good span{color:#7fc79a}
+.donebox{margin:14px 0 6px;text-align:center}
+.donebtn{display:block;width:100%;min-height:60px;border:0;border-radius:16px;background:var(--gold);color:#1C1B17;font:inherit;font-size:19px;font-weight:700;cursor:pointer}
+.donebtn.on{background:transparent;border:2px solid #7fc79a;color:#7fc79a}
 .usebtn{display:block;min-height:48px;width:100%;margin:-4px 0 14px;border:0;border-radius:12px;background:var(--gold);color:#1C1B17;font:inherit;font-size:16px;font-weight:700;cursor:pointer}
 </style>
 </head>
@@ -270,15 +277,15 @@ nav button.on{color:var(--gold)}
   window.addEventListener("pageshow", function(e){ if(e.persisted) checkForUpdate(); });
 
   var MOVES = {
-    "leg-press":{name:"Leg Press",area:"Legs",set:"gym",works:"The big muscles in the front of your thighs, and your buttocks.",tip:"Keep three points of each foot planted: heel, big toe, little toe.",url:"I6lBMPtVKX8"},
-    "leg-extension":{name:"Leg Extension",area:"Legs",set:"gym",works:"The muscles on the front of your thighs.",tip:"Line your knee up with the dot on the machine.",url:"S6FkAmZWXR8"},
-    "leg-curl":{name:"Leg Curl",area:"Legs",set:"gym",works:"The muscles on the back of your thighs.",tip:"Pad just above your heels, and keep your hips down on the bench.",url:"Z5H3vt604Yg"},
-    "glute-machine":{name:"Glute machine",area:"Legs",set:"gym",works:"The muscles of your buttocks.",tip:"Keep your ribs down, so your glutes do the work and not your lower back.",url:"swZE4tumXKw"},
-    "calf-raise":{name:"Calf raise",area:"Legs",set:"gym",works:"The muscles in the back of your lower legs, your calves.",tip:"All the way down for a stretch, all the way up, with a pause at the top. No bouncing.",url:"e25lU5o_rfM"},
-    "chest-press":{name:"Chest Press",area:"Push",set:"gym",works:"Your chest, the front of your shoulders, and the back of your upper arms.",tip:"Set the handles at mid-chest, and keep your shoulder blades back against the pad.",url:"txE0UCrmee0"},
-    "shoulder-press":{name:"Shoulder Press",area:"Push",set:"gym",works:"Your shoulders and the back of your upper arms.",tip:"Keep your back flat on the pad. Don't arch to push the weight up.",url:"Q6mJ8D7mMNQ"},
-    "lat-pull":{name:"Lat Pull",area:"Pull",set:"gym",works:"The large muscles of your upper back and the front of your upper arms.",tip:"Pull your elbows down toward your back pockets, not your hands to your chest.",url:"TFwwnh-Nvaw"},
-    "abs-machine":{name:"Abs machine",area:"Core",set:"gym",works:"The muscles across the front of your stomach.",tip:"Curl your ribs toward your hips. Don't pull with your arms.",url:"tyVUc0jgwlw"},
+    "leg-press":{name:"Leg Press",area:"Legs",set:"gym",works:"The big muscles in the front of your thighs, and your buttocks.",tip:"Keep three points of each foot planted: heel, big toe, little toe.",miss:["Your hips lift off the seat at the bottom.","Only go as deep as you can with your hips down."],url:"I6lBMPtVKX8"},
+    "leg-extension":{name:"Leg Extension",area:"Legs",set:"gym",works:"The muscles on the front of your thighs.",tip:"Line your knee up with the dot on the machine.",miss:["Swinging the weight up.","Lift smoothly, pause at the top, and lower it slowly."],url:"S6FkAmZWXR8"},
+    "leg-curl":{name:"Leg Curl",area:"Legs",set:"gym",works:"The muscles on the back of your thighs.",tip:"Pad just above your heels, and keep your hips down on the bench.",miss:["Letting the weight snap back.","Lower it slowly, all the way."],url:"Z5H3vt604Yg"},
+    "glute-machine":{name:"Glute machine",area:"Legs",set:"gym",works:"The muscles of your buttocks.",tip:"Keep your ribs down, so your glutes do the work and not your lower back.",miss:["Kicking back fast.","Push slowly and squeeze at the end."],url:"swZE4tumXKw"},
+    "calf-raise":{name:"Calf raise",area:"Legs",set:"gym",works:"The muscles in the back of your lower legs, your calves.",tip:"All the way down for a stretch, all the way up, with a pause at the top. No bouncing.",miss:["Bending your knees to help.","Keep your legs straight and let your calves do the lifting."],url:"e25lU5o_rfM"},
+    "chest-press":{name:"Chest Press",area:"Push",set:"gym",works:"Your chest, the front of your shoulders, and the back of your upper arms.",tip:"Set the handles at mid-chest, and keep your shoulder blades back against the pad.",miss:["Your shoulders shrug up toward your ears.","Keep your shoulders down and back as you press."],url:"txE0UCrmee0"},
+    "shoulder-press":{name:"Shoulder Press",area:"Push",set:"gym",works:"Your shoulders and the back of your upper arms.",tip:"Keep your back flat on the pad. Don't arch to push the weight up.",miss:["The seat is too low, so the handles start above your shoulders.","Set the seat so the handles start at shoulder height."],url:"Q6mJ8D7mMNQ"},
+    "lat-pull":{name:"Lat Pull",area:"Pull",set:"gym",works:"The large muscles of your upper back and the front of your upper arms.",tip:"Pull your elbows down toward your back pockets, not your hands to your chest.",miss:["Leaning far back and yanking the bar down.","Sit tall with a slight lean, and pull smoothly to your upper chest."],url:"TFwwnh-Nvaw"},
+    "abs-machine":{name:"Abs machine",area:"Core",set:"gym",works:"The muscles across the front of your stomach.",tip:"Curl your ribs toward your hips. Don't pull with your arms.",miss:["Too much weight, so your whole body rocks.","Go lighter and move only through your middle."],url:"tyVUc0jgwlw"},
     "starfish":{name:"Starfish",set:"home",works:"The muscles of your lower back.",why:"Your lower back holds you up whenever you bend over to garden or pick something up. This trains it with no weights.",url:"ph3Op-n5c64"},
     "plank":{name:"Plank",set:"home",works:"The muscles across the front and sides of your stomach.",why:"Your core's main job is holding your spine still while the rest of you works, like carrying groceries. The plank practices exactly that.",url:"NxJYYnKwiN8"},
     "chair-sit-to-stand":{name:"Chair sit to stand",set:"home",works:"The muscles of your thighs and buttocks.",why:"It's practice for the move you do most every day: getting up from a chair, couch or car seat.",url:"F1XdMeceywY"},
@@ -447,6 +454,31 @@ nav button.on{color:var(--gold)}
   function addExtra(id){ if(!MOVES[id] || inWorkout(id)) return false; state.extras.push(id); saveExtras(); renderWorkouts(); return true; }
   function removeExtra(id){ var k = state.extras.indexOf(id); if(k<0) return false; state.extras.splice(k,1); saveExtras(); renderWorkouts(); return true; }
   state.extras = loadExtras();
+  // Workout log. One entry per day she taps "I did this workout". Saved on her phone only.
+  function dayKey(d){ return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2); }
+  function loadLog(){
+    var x = null; try{ x = JSON.parse(localStorage.getItem("mm_log_v1")); }catch(err){ x = null; }
+    return Array.isArray(x) ? x.filter(function(e){ return e && typeof e.d==="string" && /^\d{4}-\d{2}-\d{2}$/.test(e.d); }) : [];
+  }
+  function saveLog(){ try{ localStorage.setItem("mm_log_v1", JSON.stringify(state.log.slice(-400))); }catch(err){} }
+  function doneToday(){ var k = dayKey(new Date()); return state.log.some(function(e){ return e.d===k; }); }
+  function toggleDone(){
+    var k = dayKey(new Date());
+    if(doneToday()) state.log = state.log.filter(function(e){ return e.d!==k; });
+    else state.log.push({d:k, m:state.workout.concat(state.extras)});
+    saveLog(); renderWorkouts();
+  }
+  function weekCount(){
+    var now = new Date(), start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay()+6)%7));
+    var k = dayKey(start); return state.log.filter(function(e){ return e.d>=k; }).length;
+  }
+  function doneBlock(){
+    var n = weekCount(), done = doneToday();
+    var h = '<div class="donebox"><button class="donebtn'+(done?' on':'')+'" data-done="1" aria-pressed="'+(done?'true':'false')+'">'+(done?'&#10003; Done today':'I did this workout')+'</button>';
+    h += '<p class="note">'+(n ? 'This week: '+n+(n<2?' of 2 workouts.':' workouts.'+(n===2?' That is your two.':'')) : 'Tap it when you finish. It keeps count of your week.')+(done?' Tap again to undo.':'')+'</p></div>';
+    return h;
+  }
+  state.log = loadLog();
   var $ = function(id){return document.getElementById(id);};
 
   function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
@@ -456,7 +488,7 @@ nav button.on{color:var(--gold)}
   }
   function renderWorkouts(){
     var h = '<h2>Your starting workout</h2>';
-    h += '<p>This is where we recommend you start. If you prefer a different move, tap Swap and trade it in.</p>';
+    h += '<p>This is where we recommend you start. If a machine is taken, or you prefer a different move, tap Swap and trade it in.</p>';
     h += '<div class="rule"><p class="rx">3 sets of 8 to 12 reps</p><p>Twice a week.</p><p>Make your sets hard.</p><button class="asklink" data-hard="1">What is a hard set?</button></div>';
     state.workout.forEach(function(id,i){
       var m = MOVES[id];
@@ -484,6 +516,7 @@ nav button.on{color:var(--gold)}
         + '<button class="swapbtn" data-remove="'+id+'">Remove</button></div>';
     });
     if(addable().some(function(id){ return state.extras.indexOf(id)<0; })) h += '<button class="addmore" data-addmore="1">+ Add a move</button>';
+    h += doneBlock();
     if(!sameAsDefault() || state.extras.length) h += '<div class="askline"><button class="asklink" data-reset="1">Back to the starting workout</button></div>';
     if(QUESTION_FORM_ID) h += '<div class="askline"><button class="asklink" data-ask="1">Have a question? Ask us</button></div>';
     $("s-workouts").innerHTML = h;
@@ -556,9 +589,22 @@ nav button.on{color:var(--gold)}
     $("s-library").innerHTML = h;
   }
 
+  // Draft wording, awaiting Phillip's check.
+  var FIRST_DAY = [
+    ["Go at a quiet time.","Mid-morning and early afternoon are usually the calmest."],
+    ["Bring this app and headphones.","Your three moves are on the first tab. That is your whole plan."],
+    ["Start light.","The first visit is for learning the machines, not testing yourself."],
+    ["If someone is on your machine,","ask \"How many sets do you have left?\" or tap Swap and do a different move."],
+    ["Wipe the machine down when you finish.","Most gyms keep spray and towels nearby."],
+    ["Ask the staff.","Showing you how a machine adjusts is part of their job."],
+    ["Nobody is grading you.","Most people are busy with their own workout."]
+  ];
   function renderBasics(){
     var h = '<h2>The basics</h2>';
     if(QUESTION_FORM_ID) h += '<div class="q"><h3>Ask us a question</h3><p>Send us your question. Phillip or Mitchell will email you back.</p><button class="link" data-ask="1">Ask us a question</button></div>';
+    h += '<div class="q" id="basics-firstday"><h3>Your first day</h3>';
+    FIRST_DAY.forEach(function(b){ h += '<p><strong>'+esc(b[0])+'</strong> '+esc(b[1])+'</p>'; });
+    h += '</div>';
     BASICS.forEach(function(b){
       if(!b.a) return;
       h += '<div class="q"'+(b.id?' id="basics-'+b.id+'"':'')+'><h3>'+esc(b.q)+'</h3>';
@@ -647,6 +693,7 @@ nav button.on{color:var(--gold)}
       + '<div class="mhead"><h2>'+esc(m.name)+'</h2><span id="move-quick">'+moveQuick(id)+'</span></div>'
       + (m.url ? '<div class="yt"><div class="ytbox"><iframe src="https://www.youtube.com/embed/'+m.url+'?rel=0&playsinline=1" title="'+esc(m.name)+' video" allow="accelerometer; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div><a class="ytlink" href="https://www.youtube.com/shorts/'+m.url+'" target="_blank" rel="noopener">Watch on YouTube</a></div>' : '')
       + (m.tip ? '<div class="lab">Tip</div><p class="mline">'+esc(m.tip)+'</p>' : '')
+      + (m.miss ? '<div class="lab">Common mistake</div><div class="miss"><p class="bad"><span aria-hidden="true">&times;</span>'+esc(m.miss[0])+'</p><p class="good"><span aria-hidden="true">&#10003;</span>'+esc(m.miss[1])+'</p></div>' : '')
       + (m.why ? '<div class="lab">Why it\'s here</div><p class="mline">'+esc(m.why)+'</p>' : '')
       + '<div class="lab">What it works</div><p class="big">'+esc(m.works)+'</p>';
     if(t){
@@ -860,6 +907,8 @@ nav button.on{color:var(--gold)}
   document.addEventListener("click", function(e){
     var el = e.target.closest ? e.target.closest("[data-ask]") : null;
     if(el){ showQuestion(); }
+    var dn = e.target.closest ? e.target.closest("[data-done]") : null;
+    if(dn){ toggleDone(); }
     var hd = e.target.closest ? e.target.closest("[data-hard]") : null;
     if(hd){
       showTab("basics");
