@@ -6,7 +6,7 @@
 <title>Muscle Mix</title>
 <link rel="apple-touch-icon" href="muscle-mix-icon-180.png">
 <meta name="apple-mobile-web-app-title" content="Muscle Mix">
-<meta name="mm-version" content="2026-12-03-4">
+<meta name="mm-version" content="2026-12-04-1">
 <link rel="manifest" href="manifest.webmanifest">
 <style>
 :root{--bg:#1C1B17;--panel:#26251f;--line:#3a382f;--gold:#DB9928;--gold-d:rgba(219,153,40,.55);--text:#FAF7F0;--mute:#CDC7B8}
@@ -307,13 +307,13 @@ nav button.on{color:var(--gold)}
   window.addEventListener("pageshow", function(e){ if(e.persisted) checkForUpdate(); });
 
   var MOVES = {
-    "leg-press":{name:"Leg Press",area:"Legs",set:"gym",works:"The big muscles in the front of your thighs, and your buttocks.",tip:"Keep three points of each foot planted: heel, big toe, little toe.",miss:["Your hips lift off the seat at the bottom.","Only go as deep as you can with your hips down."],url:"I6lBMPtVKX8"},
-    "leg-extension":{name:"Leg Extension",area:"Legs",set:"gym",works:"The muscles on the front of your thighs.",tip:"Line your knee up with the dot on the machine.",miss:["Swinging the weight up.","Lift smoothly, pause at the top, and lower it slowly."],url:"S6FkAmZWXR8"},
-    "leg-curl":{name:"Leg Curl",area:"Legs",set:"gym",works:"The muscles on the back of your thighs.",tip:"Pad just above your heels, and keep your hips down on the bench.",miss:["Letting the weight snap back.","Lower it slowly, all the way."],url:"Z5H3vt604Yg"},
-    "glute-machine":{name:"Glute machine",area:"Legs",set:"gym",works:"The muscles of your buttocks.",tip:"Keep your ribs down, so your glutes do the work and not your lower back.",miss:["Kicking back fast.","Push slowly and squeeze at the end."],url:"swZE4tumXKw"},
-    "calf-raise":{name:"Calf raise",area:"Legs",set:"gym",works:"The muscles in the back of your lower legs, your calves.",tip:"All the way down for a stretch, all the way up, with a pause at the top. No bouncing.",miss:["Bending your knees to help.","Keep your legs straight and let your calves do the lifting."],url:"e25lU5o_rfM"},
-    "chest-press":{name:"Chest Press",area:"Push",set:"gym",works:"Your chest, the front of your shoulders, and the back of your upper arms.",tip:"Set the handles at mid-chest, and keep your shoulder blades back against the pad.",miss:["Your shoulders shrug up toward your ears.","Keep your shoulders down and back as you press."],url:"txE0UCrmee0"},
-    "shoulder-press":{name:"Shoulder Press",area:"Push",set:"gym",works:"Your shoulders and the back of your upper arms.",tip:"Keep your back flat on the pad. Don't arch to push the weight up.",miss:["The seat is too low, so the handles start above your shoulders.","Set the seat so the handles start at shoulder height."],url:"Q6mJ8D7mMNQ"},
+    "leg-press":{name:"Leg Press",area:"Legs",set:"gym",works:"The big muscles in the front of your thighs, and your buttocks.",tip:"Keep three points of each foot planted: heel, big toe, little toe.",miss:["Your hips lift off the seat at the bottom.","Go as deep as you can without your hips lifting."],url:"I6lBMPtVKX8"},
+    "leg-extension":{name:"Leg Extension",area:"Legs",set:"gym",works:"The muscles on the front of your thighs.",tip:"Line your knee up with the dot on the machine.",miss:["Swinging a weight that is too heavy.","Keep your knee on the dot. Go lighter, lower it slowly, and squeeze at the top."],url:"S6FkAmZWXR8"},
+    "leg-curl":{name:"Leg Curl",area:"Legs",set:"gym",works:"The muscles on the back of your thighs.",tip:"Pad just above your heels, and keep your hips down on the bench.",miss:["Your hips lift, and you feel it in your lower back.","Keep your hips pressed into the pad. If your calves cramp, pull your toes toward your shins."],url:"Z5H3vt604Yg"},
+    "glute-machine":{name:"Glute machine",area:"Legs",set:"gym",works:"The muscles of your buttocks.",tip:"Keep your ribs down, so your glutes do the work and not your lower back.",miss:["Arching your lower back to kick higher.","Keep your back still and push straight back with your glute."],url:"swZE4tumXKw"},
+    "calf-raise":{name:"Calf raise",area:"Legs",set:"gym",works:"The muscles in the back of your lower legs, your calves.",tip:"All the way down for a stretch, all the way up, with a pause at the top. No bouncing.",miss:["Bending and straightening your knees to help.","Keep a small, fixed bend in your knees. Only your ankles move."],url:"e25lU5o_rfM"},
+    "chest-press":{name:"Chest Press",area:"Push",set:"gym",works:"Your chest, the front of your shoulders, and the back of your upper arms.",tip:"Set the handles at mid-chest, and keep your shoulder blades back against the pad.",miss:["Your shoulders roll forward and take over.","Pinch your shoulder blades back and down, and keep your elbows slightly tucked."],url:"txE0UCrmee0"},
+    "shoulder-press":{name:"Shoulder Press",area:"Push",set:"gym",works:"Your shoulders and the back of your upper arms.",tip:"Keep your back flat on the pad. Don't arch to push the weight up.",miss:["Arching your lower back off the pad.","Keep your back and hips against the pad."],url:"Q6mJ8D7mMNQ"},
     "lat-pull":{name:"Lat Pull",area:"Pull",set:"gym",works:"The large muscles of your upper back and the front of your upper arms.",tip:"Pull your elbows down toward your back pockets, not your hands to your chest.",miss:["Leaning far back and yanking the bar down.","Sit tall with a slight lean, and pull smoothly to your upper chest."],url:"TFwwnh-Nvaw"},
     "seated-row":{name:"Seated Row",area:"Pull",set:"gym",works:"The muscles between your shoulder blades, the wide muscles of your back, and the front of your upper arms.",tip:"Shoulder blades back first, then bend your elbows. Pull toward your belly and sit tall.",miss:["Rocking your whole body back to move the weight.","Stay tall and still. Only your shoulder blades and arms move."],url:"5LZF2pgKyc0"},
     "abs-machine":{name:"Abs machine",area:"Core",set:"gym",works:"The muscles across the front of your stomach.",tip:"Curl your ribs toward your hips. Don't pull with your arms.",miss:["Too much weight, so your whole body rocks.","Go lighter and move only through your middle."],url:"tyVUc0jgwlw"},
@@ -529,7 +529,7 @@ nav button.on{color:var(--gold)}
       + '<input class="winput" id="wi-'+id+'" type="number" inputmode="decimal" min="0" step="any" value="'+(v?fmtW(v.w):'')+'" placeholder="0" aria-label="Weight">'
       + '<button class="wstep" data-wstep="5" data-for="'+id+'" aria-label="5 more">+5</button>'
       + '<button class="wsave" data-wsave="'+id+'">Save</button></div>'
-      + '<p class="note">Use the number on the machine. When you can do 12 reps at this weight, go up and start back at 8.</p></div>';
+      + '<p class="note">Use the number on the machine. When you can do 12 reps on all three sets, go up to a weight where 8 is a challenge, and repeat.</p></div>';
   }
   function toggleDone(){
     var k = dayKey(new Date());
@@ -661,27 +661,23 @@ nav button.on{color:var(--gold)}
     $("s-library").innerHTML = h;
   }
 
-  // Draft wording, awaiting Phillip's check.
-  var FIRST_DAY = [
-    ["Go at a quiet time.","Mid-morning and early afternoon are usually the calmest."],
-    ["Bring this app and headphones.","Your three moves are on the first tab. That is your whole plan."],
-    ["Start light.","The first visit is for learning the machines, not testing yourself."],
-    ["If someone is on your machine,","ask \"How many sets do you have left?\" or tap Swap and do a different move."],
-    ["Wipe the machine down when you finish.","Most gyms keep spray and towels nearby."],
-    ["Ask the staff.","Showing you how a machine adjusts is part of their job."],
-    ["Nobody is grading you.","Most people are busy with their own workout."]
+  var FEEL_IT = [
+    "You won't always feel a move where you expect. That doesn't mean it isn't working.",
+    "Your arms are smaller than your chest and back, so on presses and pulls they often tire first. That's normal. The bigger muscles are still doing their share.",
+    "A joint, your lower back or your neck is different. Go lighter and reread the tip for that move.",
+    "If a muscle cramps, stretch it out and try again. It's not uncommon, so don't worry."
   ];
   function renderBasics(){
     var h = '<h2>The basics</h2>';
     if(QUESTION_FORM_ID) h += '<div class="q"><h3>Ask us a question</h3><p>Send us your question. Phillip or Mitchell will email you back.</p><button class="link" data-ask="1">Ask us a question</button></div>';
-    h += '<div class="q" id="basics-firstday"><h3>Your first day</h3>';
-    FIRST_DAY.forEach(function(b){ h += '<p><strong>'+esc(b[0])+'</strong> '+esc(b[1])+'</p>'; });
-    h += '</div>';
     BASICS.forEach(function(b){
       if(!b.a) return;
       h += '<div class="q"'+(b.id?' id="basics-'+b.id+'"':'')+'><h3>'+esc(b.q)+'</h3>';
       h += '<p>'+esc(b.a)+'</p></div>';
     });
+    h += '<div class="q" id="basics-feel"><h3>Where should I feel it?</h3>';
+    FEEL_IT.forEach(function(t){ h += '<p>'+esc(t)+'</p>'; });
+    h += '</div>';
     h += '<div class="q" id="basics-machine"><h3>Machine basics</h3>';
     MACHINE_BASICS.forEach(function(b){ h += '<p><strong>'+esc(b[0])+'</strong> '+esc(b[1])+'</p>'; });
     h += '</div>';
