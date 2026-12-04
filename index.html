@@ -6,7 +6,7 @@
 <title>Muscle Mix</title>
 <link rel="apple-touch-icon" href="muscle-mix-icon-180.png">
 <meta name="apple-mobile-web-app-title" content="Muscle Mix">
-<meta name="mm-version" content="2026-12-04-1">
+<meta name="mm-version" content="2026-12-04-2">
 <link rel="manifest" href="manifest.webmanifest">
 <style>
 :root{--bg:#1C1B17;--panel:#26251f;--line:#3a382f;--gold:#DB9928;--gold-d:rgba(219,153,40,.55);--text:#FAF7F0;--mute:#CDC7B8}
@@ -157,6 +157,15 @@ nav button.on{color:var(--gold)}
 .hday .hd{font-weight:700;font-size:18px;margin:0 0 4px}
 .hday p{margin:0;font-size:16px;color:var(--mute);line-height:1.45}
 .hsum{font-size:18px;margin:0 0 6px}
+.hday .hrow{display:flex;justify-content:space-between;gap:12px;padding:5px 0;font-size:17px;border-top:1px solid var(--line)}
+.hday .hrow b{color:var(--text);font-weight:700}
+details.hday summary{display:flex;justify-content:space-between;align-items:center;gap:12px;cursor:pointer;list-style:none;min-height:44px}
+details.hday summary::-webkit-details-marker{display:none}
+details.hday summary .hd{font-weight:700;font-size:18px;color:var(--text)}
+details.hday summary .hct{font-size:15px;color:var(--mute)}
+details.hday summary .hct::after{content:" \25BE";color:var(--gold)}
+details.hday[open] summary .hct::after{content:" \25B4"}
+details.hday[open] summary{margin-bottom:4px}
 .donebox{margin:14px 0 6px;text-align:center}
 .donebtn{display:block;width:100%;min-height:60px;border:0;border-radius:16px;background:var(--gold);color:#1C1B17;font:inherit;font-size:19px;font-weight:700;cursor:pointer}
 .donebtn.on{background:transparent;border:2px solid #7fc79a;color:#7fc79a}
@@ -545,7 +554,7 @@ nav button.on{color:var(--gold)}
     var n = weekCount(), done = doneToday();
     var h = '<div class="donebox"><button class="donebtn'+(done?' on':'')+'" data-done="1" aria-pressed="'+(done?'true':'false')+'">'+(done?'&#10003; Done today':'I did this workout')+'</button>';
     h += '<p class="note">'+(n ? 'This week: '+n+(n<2?' of 2 workouts.':' workouts.'+(n===2?' That is your two.':'')) : 'Tap it when you finish. It keeps count of your week.')+(done?' Tap again to undo.':'')+'</p>';
-    if(state.log.length) h += '<button class="asklink" data-history="1">Your history</button>';
+    h += '<button class="asklink" data-history="1">Your history</button>';
     h += '</div>';
     return h;
   }
@@ -974,7 +983,22 @@ nav button.on{color:var(--gold)}
   function showHistory(){
     var log = state.log.slice().sort(function(a,b){ return a.d<b.d?1:(a.d>b.d?-1:0); });
     var h = '<button class="back" id="ov-back">&lsaquo; Back</button><h2>Your history</h2>';
-    var n = log.length, first = parseDay(log[n-1].d);
+    var n = log.length;
+    if(!n){
+      h += '<p class="hsum">No workouts logged yet.</p><p class="note">Tap "I did this workout" when you finish, and it shows up here.</p>';
+      var wids = Object.keys(state.weights).filter(function(id){ return MOVES[id]; });
+      if(wids.length){
+        h += '<div class="lab">Your weights so far</div><div class="hday">';
+        wids.forEach(function(id){ h += '<p class="hrow"><span>'+esc(MOVES[id].name)+'</span><b>'+fmtW(state.weights[id].w)+'</b></p>'; });
+        h += '</div>';
+      }
+      h += '<p class="note">Your history is saved on this phone only.</p>';
+      openOverlay(h);
+      $("ov-back").addEventListener("click", closeOverlay);
+      track("history");
+      return;
+    }
+    var first = parseDay(log[n-1].d);
     h += '<p class="hsum">'+n+(n===1?' workout':' workouts')+' logged, starting '+MONTHS[first.getMonth()]+' '+first.getDate()+'.</p>';
     // Where each weight started and where it is now.
     var firstW = {}, lastW = {}, order = [];
@@ -986,11 +1010,14 @@ nav button.on{color:var(--gold)}
       h += '</div>';
     }
     var thisWk = dayKey(weekStart(new Date())), lastWkD = weekStart(new Date()); lastWkD.setDate(lastWkD.getDate()-7); var lastWk = dayKey(lastWkD), cur = null;
+    var shown = 0;
     log.forEach(function(e){
       var d = parseDay(e.d), ws = weekStart(d), wk = dayKey(ws);
       if(wk!==cur){ cur = wk; h += '<div class="lab">'+(wk===thisWk?'This week':(wk===lastWk?'Last week':'Week of '+MONTHS[ws.getMonth()]+' '+ws.getDate()))+'</div>'; }
-      var parts = (Array.isArray(e.m)?e.m:[]).filter(function(id){ return MOVES[id]; }).map(function(id){ return '<span style="white-space:nowrap">'+esc(MOVES[id].name)+(e.w && e.w[id] ? ' '+fmtW(e.w[id]) : '')+'</span>'; });
-      h += '<div class="hday"><p class="hd">'+DAYS[d.getDay()]+', '+MONTHS[d.getMonth()]+' '+d.getDate()+'</p><p>'+(parts.length?parts.join(' &middot; '):'Workout done')+'</p></div>';
+      var parts = (Array.isArray(e.m)?e.m:[]).filter(function(id){ return MOVES[id]; }).map(function(id){ return '<p class="hrow"><span>'+esc(MOVES[id].name)+'</span><b>'+(e.w && e.w[id] ? fmtW(e.w[id]) : '&ndash;')+'</b></p>'; });
+      var wn = (Array.isArray(e.m)?e.m:[]).filter(function(id){ return MOVES[id]; }).length;
+      h += '<details class="hday"'+(shown<2?' open':'')+'><summary><span class="hd">'+DAYS[d.getDay()]+', '+MONTHS[d.getMonth()]+' '+d.getDate()+'</span><span class="hct">'+(wn?wn+(wn===1?' move':' moves'):'Done')+'</span></summary>'+(parts.length?parts.join(''):'<p>Workout done</p>')+'</details>';
+      shown++;
     });
     h += '<p class="note">Your history is saved on this phone only.</p>';
     openOverlay(h);
