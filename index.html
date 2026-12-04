@@ -6,7 +6,7 @@
 <title>Muscle Mix</title>
 <link rel="apple-touch-icon" href="muscle-mix-icon-180.png">
 <meta name="apple-mobile-web-app-title" content="Muscle Mix">
-<meta name="mm-version" content="2026-12-04-3">
+<meta name="mm-version" content="2026-12-04-4">
 <link rel="manifest" href="manifest.webmanifest">
 <style>
 :root{--bg:#1C1B17;--panel:#26251f;--line:#3a382f;--gold:#DB9928;--gold-d:rgba(219,153,40,.55);--text:#FAF7F0;--mute:#CDC7B8}
@@ -80,6 +80,8 @@ p{font-size:18px;line-height:1.45;margin:0 0 12px}
 .yt{margin:0 0 20px;text-align:center}
 .ytbox{position:relative;width:min(100%,300px);aspect-ratio:9/16;margin:0 auto;background:#000;border:1px solid #333;border-radius:14px;overflow:hidden}
 .ytbox iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.ytbox.off{aspect-ratio:auto;width:100%}
+.ytoff{padding:18px 20px;color:#cfc9ba;font-size:16px;line-height:1.4;text-align:center}
 .ytlink{display:inline-block;margin-top:10px;font-size:15px;color:var(--gold);text-decoration:underline}
 #overlay{position:absolute;inset:0;z-index:30;background:var(--bg);overflow-y:auto;padding:16px 20px 28px;display:none}
 #overlay.on{display:block}
@@ -312,6 +314,8 @@ details.hday[open] summary{margin-bottom:4px}
     }).catch(function(){ checking = false; });
   }
   checkForUpdate();
+  /* Offline access: a small helper file saves the app on the phone after the first visit. */
+  if("serviceWorker" in navigator){ window.addEventListener("load", function(){ navigator.serviceWorker.register("sw.js").catch(function(){}); }); }
   document.addEventListener("visibilitychange", function(){ if(document.visibilityState === "visible") checkForUpdate(); });
   window.addEventListener("pageshow", function(e){ if(e.persisted) checkForUpdate(); });
 
@@ -773,7 +777,7 @@ details.hday[open] summary{margin-bottom:4px}
     var t = TARGETS[id], h = '';
     h += '<button class="back" id="back-btn">&lsaquo; Back to '+(from==="workouts"?"workout":(from==="muscles"?"muscles":"library"))+'</button>'
       + '<div class="mhead"><h2>'+esc(m.name)+'</h2><span id="move-quick">'+moveQuick(id)+'</span></div>'
-      + (m.url ? '<div class="yt"><div class="ytbox"><iframe src="https://www.youtube.com/embed/'+m.url+'?rel=0&playsinline=1" title="'+esc(m.name)+' video" allow="accelerometer; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div><a class="ytlink" href="https://www.youtube.com/shorts/'+m.url+'" target="_blank" rel="noopener">Watch on YouTube</a></div>' : '')
+      + (m.url ? (navigator.onLine === false ? '<div class="yt"><div class="ytbox off"><div class="ytoff">You\'re offline. Connect to the internet to watch this video. The tips below still work.</div></div></div>' : '<div class="yt"><div class="ytbox"><iframe src="https://www.youtube.com/embed/'+m.url+'?rel=0&playsinline=1" title="'+esc(m.name)+' video" allow="accelerometer; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div><a class="ytlink" href="https://www.youtube.com/shorts/'+m.url+'" target="_blank" rel="noopener">Watch on YouTube</a></div>') : '')
       + (m.tip ? '<div class="lab">Tip</div><p class="mline">'+esc(m.tip)+'</p>' : '')
       + (m.miss ? '<div class="lab">Common mistake</div><div class="miss"><p class="bad"><span aria-hidden="true">&times;</span>'+esc(m.miss[0])+'</p><p class="good"><span aria-hidden="true">&#10003;</span>'+esc(m.miss[1])+'</p></div>' : '')
       + (m.why ? '<div class="lab">Why it\'s here</div><p class="mline">'+esc(m.why)+'</p>' : '')
