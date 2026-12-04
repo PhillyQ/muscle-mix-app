@@ -6,7 +6,7 @@
 <title>Muscle Mix</title>
 <link rel="apple-touch-icon" href="muscle-mix-icon-180.png">
 <meta name="apple-mobile-web-app-title" content="Muscle Mix">
-<meta name="mm-version" content="2026-12-04-2">
+<meta name="mm-version" content="2026-12-04-3">
 <link rel="manifest" href="manifest.webmanifest">
 <style>
 :root{--bg:#1C1B17;--panel:#26251f;--line:#3a382f;--gold:#DB9928;--gold-d:rgba(219,153,40,.55);--text:#FAF7F0;--mute:#CDC7B8}
@@ -475,7 +475,7 @@ details.hday[open] summary{margin-bottom:4px}
     var w = null;
     try{ w = JSON.parse(localStorage.getItem("mm_workout_v1")); }catch(err){ w = null; }
     var ok = Array.isArray(w) && w.length===DEFAULT_WORKOUT.length;
-    if(ok){ for(var i=0;i<DEFAULT_WORKOUT.length;i++){ if(typeof w[i]!=="string" || SLOTS[i].indexOf(w[i])<0){ ok=false; break; } } }
+    if(ok){ for(var i=0;i<DEFAULT_WORKOUT.length;i++){ if(typeof w[i]!=="string" || !MOVES[w[i]] || MOVES[w[i]].set!=="gym" || w.indexOf(w[i])!==i){ ok=false; break; } } }
     return ok ? w : DEFAULT_WORKOUT.slice();
   }
   function saveWorkout(){ try{ localStorage.setItem("mm_workout_v1", JSON.stringify(state.workout)); }catch(err){} }
@@ -573,8 +573,15 @@ details.hday[open] summary{margin-bottom:4px}
     h += '<div class="rule"><p class="rx">3 sets of 8 to 12 reps</p><p>Twice a week.</p><p>Make your sets hard.</p><button class="asklink" data-hard="1">What is a hard set?</button></div>';
     state.workout.forEach(function(id,i){
       var m = MOVES[id];
-      var opts = SLOTS[i].filter(function(x){ return x!==id && state.extras.indexOf(x)<0; });
-      var hasSwap = opts.length>0;
+      var free = function(x){ return x!==id && state.extras.indexOf(x)<0 && state.workout.indexOf(x)<0; };
+      var opts = SLOTS[i].filter(free);
+      var others = Object.keys(MOVES).filter(function(x){ return MOVES[x].set==="gym" && SLOTS[i].indexOf(x)<0 && free(x); });
+      var hasSwap = (opts.length + others.length)>0;
+      var swapRow = function(x){
+        return '<div class="optcard"><button class="row" data-move="'+x+'" data-from="workouts"><div class="info"><div class="name">'+esc(MOVES[x].name)+'</div></div></button>'
+          + '<button class="addbtn" data-use="'+x+'" data-slot="'+i+'" aria-label="Use '+esc(MOVES[x].name)+' in place of '+esc(m.name)+'">Use</button>'
+          + '<button class="chevbtn" data-move="'+x+'" data-from="workouts" aria-hidden="true" tabindex="-1"><span class="chev">&rsaquo;</span></button></div>';
+      };
       h += '<div class="mcard"><button class="row" data-move="'+id+'" data-from="workouts">'
         + '<div class="info"><div class="num">Move '+(i+1)+'</div><div class="name">'+esc(m.name)+'</div></div>'
         + '<div class="chev">&rsaquo;</div></button>' + weightBtn(id);
@@ -582,11 +589,8 @@ details.hday[open] summary{margin-bottom:4px}
       h += '</div>' + weightPanel(id);
       if(hasSwap){
         h += '<div class="swappanel" id="swap-'+id+'">';
-        opts.forEach(function(x){
-          h += '<div class="optcard"><button class="row" data-move="'+x+'" data-from="workouts"><div class="info"><div class="name">'+esc(MOVES[x].name)+'</div></div></button>'
-            + '<button class="addbtn" data-use="'+x+'" data-slot="'+i+'" aria-label="Add '+esc(MOVES[x].name)+' in place of '+esc(m.name)+'">+ Add</button>'
-            + '<button class="chevbtn" data-move="'+x+'" data-from="workouts" aria-hidden="true" tabindex="-1"><span class="chev">&rsaquo;</span></button></div>';
-        });
+        if(opts.length){ h += '<div class="lab">Best swaps</div>'; opts.forEach(function(x){ h += swapRow(x); }); }
+        if(others.length){ h += '<div class="lab">Or any other move</div>'; others.forEach(function(x){ h += swapRow(x); }); }
         h += '</div>';
       }
     });
@@ -596,7 +600,7 @@ details.hday[open] summary{margin-bottom:4px}
         + '<div class="chev">&rsaquo;</div></button>' + weightBtn(id)
         + '<button class="swapbtn" data-remove="'+id+'">Remove</button></div>' + weightPanel(id);
     });
-    if(addable().some(function(id){ return state.extras.indexOf(id)<0; })) h += '<button class="addmore" data-addmore="1">+ Add a move</button>';
+    if(addable().some(function(id){ return state.extras.indexOf(id)<0; })) h += '<button class="addmore" data-addmore="1">See all moves</button>';
     h += doneBlock();
     if(!sameAsDefault() || state.extras.length) h += '<div class="askline"><button class="asklink" data-reset="1">Back to the starting workout</button></div>';
     if(QUESTION_FORM_ID) h += '<div class="askline"><button class="asklink" data-ask="1">Have a question? Ask us</button></div>';
@@ -913,14 +917,13 @@ details.hday[open] summary{margin-bottom:4px}
     $("ov-close").addEventListener("click", function(){ try{ localStorage.setItem(HS_KEY,"1"); }catch(err){} closeOverlay(); });
   }
   // Add a move: a short "ready to add more?" pop-up first, then the list of machines.
-  function showAddIntro(){
-    openOverlay('<button class="back" id="ov-back">&lsaquo; Back to workout</button><h2>Ready to add more?</h2>'
+  function showAddIntro(id){
+    openOverlay('<button class="back" id="ov-back">&lsaquo; Back</button><h2>Add '+esc(MOVES[id].name)+'?</h2>'
       + '<p>Your three moves are a full workout. When they feel routine, you can add another move.</p>'
-      + '<button class="link solid" id="ov-go">Show me the moves</button>'
+      + '<button class="link solid" data-add="'+id+'" data-sure="1">Add to my workout</button>'
       + '<div class="askline"><button class="asklink" id="ov-no">Not now</button></div>');
-    $("ov-back").addEventListener("click", closeOverlay);
-    $("ov-no").addEventListener("click", closeOverlay);
-    $("ov-go").addEventListener("click", showAddList);
+    $("ov-back").addEventListener("click", showAddList);
+    $("ov-no").addEventListener("click", showAddList);
   }
   function addRow(id){
     var on = state.extras.indexOf(id)>=0;
@@ -932,8 +935,8 @@ details.hday[open] summary{margin-bottom:4px}
   }
   function showAddList(){
     var o = $("overlay"), keep = o.classList.contains("on") ? o.scrollTop : 0;
-    var h = '<button class="back" id="ov-back">&lsaquo; Back to workout</button><h2>Add a move</h2>'
-      + '<p>Tap Add on any move. You can add more than one.</p>';
+    var h = '<button class="back" id="ov-back">&lsaquo; Back to workout</button><h2>All moves</h2>'
+      + '<p>Tap Add to put a move in your workout. You can add more than one.</p>';
     var ids = addable();
     AREAS.forEach(function(area){
       var list = ids.filter(function(id){ return MOVES[id].set==="gym" && MOVES[id].area===area; });
@@ -959,9 +962,10 @@ details.hday[open] summary{margin-bottom:4px}
     var el = e.target.closest ? e.target.closest("[data-addmore],[data-add],[data-addone],[data-remove]") : null;
     if(!el) return;
     var id;
-    if(el.hasAttribute("data-addmore")) showAddIntro();
+    if(el.hasAttribute("data-addmore")) showAddList();
     else if(el.hasAttribute("data-add")){
       id = el.getAttribute("data-add");
+      if(!state.extras.length && !el.hasAttribute("data-sure")){ showAddIntro(id); return; }
       if(addExtra(id)){ showAddList(); toast(MOVES[id].name+" is in your workout now"); }
     }
     else if(el.hasAttribute("data-addone")){
