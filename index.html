@@ -6,7 +6,7 @@
 <title>Muscle Mix</title>
 <link rel="apple-touch-icon" href="muscle-mix-icon-180.png">
 <meta name="apple-mobile-web-app-title" content="Muscle Mix">
-<meta name="mm-version" content="2026-12-04-5">
+<meta name="mm-version" content="2026-12-04-6">
 <link rel="manifest" href="manifest.webmanifest">
 <style>
 :root{--bg:#1C1B17;--panel:#26251f;--line:#3a382f;--gold:#DB9928;--gold-d:rgba(219,153,40,.55);--text:#FAF7F0;--mute:#CDC7B8}
@@ -1169,8 +1169,8 @@ details.hday[open] summary{margin-bottom:4px}
   function historyNote(){ return auth ? 'Your history is saved to your account.' : 'Your history is saved on this phone only.'; }
   function accountLink(){
     if(auth) return '<button class="asklink" data-account="1">Account</button>';
-    var seen = false; try{ seen = !!localStorage.getItem(OFFER_KEY); }catch(err){}
-    return (seen || state.log.length) ? '<button class="asklink" data-saveoffer="1">Save your workouts</button>' : '';
+    return state.log.length ? '<button class="asklink" data-saveoffer="1">Save your workouts</button>'
+      : '<button class="asklink" data-saveoffer="1">Already saved your workouts? Sign in</button>';
   }
   function maybeOfferSave(){
     if(auth) return;
