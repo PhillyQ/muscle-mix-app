@@ -6,7 +6,7 @@
 <title>Muscle Mix</title>
 <link rel="apple-touch-icon" href="muscle-mix-icon-180.png">
 <meta name="apple-mobile-web-app-title" content="Muscle Mix">
-<meta name="mm-version" content="2026-12-04-4">
+<meta name="mm-version" content="2026-12-04-5">
 <link rel="manifest" href="manifest.webmanifest">
 <style>
 :root{--bg:#1C1B17;--panel:#26251f;--line:#3a382f;--gold:#DB9928;--gold-d:rgba(219,153,40,.55);--text:#FAF7F0;--mute:#CDC7B8}
@@ -100,6 +100,21 @@ nav button svg{width:30px;height:30px;stroke:currentColor;fill:none;stroke-width
 nav button.on{color:var(--gold)}
 #toast{position:absolute;left:20px;right:20px;bottom:96px;background:var(--gold);color:#1C1B17;font-weight:700;font-size:16px;padding:12px 14px;border-radius:12px;text-align:center;opacity:0;pointer-events:none;transition:opacity .2s;z-index:40}
 #toast.on{opacity:1}
+.abox{max-width:440px;margin:0 auto}
+.abox p{font-size:18px;line-height:1.45;margin:0 0 14px}
+.ainput{display:block;width:100%;min-height:58px;border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--text);font:inherit;font-size:20px;padding:0 14px;margin:0 0 12px}
+.ainput.code{font-size:30px;font-weight:800;letter-spacing:10px;text-align:center}
+.abtn{display:block;width:100%;min-height:60px;border:2px solid var(--gold);border-radius:16px;background:var(--gold);color:#1C1B17;font:inherit;font-size:19px;font-weight:700;cursor:pointer;margin:0 0 10px}
+.abtn.alt{background:transparent;color:var(--gold)}
+.abtn[disabled]{opacity:.55}
+.apair{display:flex;gap:10px}.apair .abtn{flex:1}
+.aerr{color:#f0a08a;font-size:16px;min-height:22px;margin:0 0 10px}
+.alinks{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px}
+.arow{display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:0 0 12px;font-size:18px}
+.atog{min-width:76px;min-height:44px;border:2px solid var(--gold);border-radius:22px;background:transparent;color:var(--gold);font:inherit;font-size:16px;font-weight:700;cursor:pointer}
+.atog.on{background:var(--gold);color:#1C1B17}
+.adanger{color:#f0a08a}
+
 .bodymap{display:flex;gap:14px;justify-content:center;margin:0 0 14px}
 .bodymap figure{margin:0;flex:none;text-align:center}
 .bodymap svg{display:block;height:190px;width:auto;margin:0 auto}
@@ -482,7 +497,7 @@ details.hday[open] summary{margin-bottom:4px}
     if(ok){ for(var i=0;i<DEFAULT_WORKOUT.length;i++){ if(typeof w[i]!=="string" || !MOVES[w[i]] || MOVES[w[i]].set!=="gym" || w.indexOf(w[i])!==i){ ok=false; break; } } }
     return ok ? w : DEFAULT_WORKOUT.slice();
   }
-  function saveWorkout(){ try{ localStorage.setItem("mm_workout_v1", JSON.stringify(state.workout)); }catch(err){} }
+  function saveWorkout(){ try{ localStorage.setItem("mm_workout_v1", JSON.stringify(state.workout)); }catch(err){} syncSoon(); }
   function setWorkoutMove(i, id){ state.workout[i] = id; saveWorkout(); renderWorkouts(); track("swap-"+id); }
   function slotOf(id){ for(var i=0;i<SLOTS.length;i++){ if(SLOTS[i].indexOf(id)>=0) return i; } return -1; }
   function sameAsDefault(){ for(var i=0;i<DEFAULT_WORKOUT.length;i++){ if(state.workout[i]!==DEFAULT_WORKOUT[i]) return false; } return true; }
@@ -493,7 +508,7 @@ details.hday[open] summary{margin-bottom:4px}
     if(Array.isArray(x)) x.forEach(function(id){ if(typeof id==="string" && MOVES[id] && out.indexOf(id)<0 && state.workout.indexOf(id)<0) out.push(id); });
     return out;
   }
-  function saveExtras(){ try{ localStorage.setItem("mm_extras_v1", JSON.stringify(state.extras)); }catch(err){} }
+  function saveExtras(){ try{ localStorage.setItem("mm_extras_v1", JSON.stringify(state.extras)); }catch(err){} syncSoon(); }
   function inWorkout(id){ return state.workout.indexOf(id)>=0 || state.extras.indexOf(id)>=0; }
   function addable(){ return Object.keys(MOVES).filter(function(id){ return state.workout.indexOf(id)<0; }); }
   function addExtra(id){ if(!MOVES[id] || inWorkout(id)) return false; state.extras.push(id); saveExtras(); renderWorkouts(); track("add-"+id); return true; }
@@ -505,7 +520,7 @@ details.hday[open] summary{margin-bottom:4px}
     var x = null; try{ x = JSON.parse(localStorage.getItem("mm_log_v1")); }catch(err){ x = null; }
     return Array.isArray(x) ? x.filter(function(e){ return e && typeof e.d==="string" && /^\d{4}-\d{2}-\d{2}$/.test(e.d); }) : [];
   }
-  function saveLog(){ try{ localStorage.setItem("mm_log_v1", JSON.stringify(state.log.slice(-400))); }catch(err){} }
+  function saveLog(){ try{ localStorage.setItem("mm_log_v1", JSON.stringify(state.log.slice(-400))); }catch(err){} syncSoon(); }
   function doneToday(){ var k = dayKey(new Date()); return state.log.some(function(e){ return e.d===k; }); }
   // The weight she used last time on each machine. Saved on her phone only.
   function loadWeights(){
@@ -516,7 +531,7 @@ details.hday[open] summary{margin-bottom:4px}
     });
     return out;
   }
-  function saveWeights(){ try{ localStorage.setItem("mm_weights_v1", JSON.stringify(state.weights)); }catch(err){} }
+  function saveWeights(){ try{ localStorage.setItem("mm_weights_v1", JSON.stringify(state.weights)); }catch(err){} syncSoon(); }
   function hasWeight(id){ return MOVES[id] && MOVES[id].set==="gym"; }
   function fmtW(n){ return String(Math.round(n*10)/10); }
   function snapshotWeights(ids){ var o = {}; ids.forEach(function(id){ if(state.weights[id]) o[id] = state.weights[id].w; }); return o; }
@@ -547,8 +562,9 @@ details.hday[open] summary{margin-bottom:4px}
   function toggleDone(){
     var k = dayKey(new Date());
     if(doneToday()){ state.log = state.log.filter(function(e){ return e.d!==k; }); track("undo-done"); }
-    else { var ids = state.workout.concat(state.extras); state.log.push({d:k, m:ids, w:snapshotWeights(ids)}); track("done"); }
+    else { var ids = state.workout.concat(state.extras); state.log.push({d:k, m:ids, w:snapshotWeights(ids)}); track("done"); var justDone = true; }
     saveLog(); renderWorkouts();
+    if(justDone) maybeOfferSave();
   }
   function weekCount(){
     var now = new Date(), start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay()+6)%7));
@@ -559,6 +575,7 @@ details.hday[open] summary{margin-bottom:4px}
     var h = '<div class="donebox"><button class="donebtn'+(done?' on':'')+'" data-done="1" aria-pressed="'+(done?'true':'false')+'">'+(done?'&#10003; Done today':'I did this workout')+'</button>';
     h += '<p class="note">'+(n ? 'This week: '+n+(n<2?' of 2 workouts.':' workouts.'+(n===2?' That is your two.':'')) : 'Tap it when you finish. It keeps count of your week.')+(done?' Tap again to undo.':'')+'</p>';
     h += '<button class="asklink" data-history="1">Your history</button>';
+    h += accountLink();
     h += '</div>';
     return h;
   }
@@ -1000,7 +1017,7 @@ details.hday[open] summary{margin-bottom:4px}
         wids.forEach(function(id){ h += '<p class="hrow"><span>'+esc(MOVES[id].name)+'</span><b>'+fmtW(state.weights[id].w)+'</b></p>'; });
         h += '</div>';
       }
-      h += '<p class="note">Your history is saved on this phone only.</p>';
+      h += '<p class="note">'+historyNote()+'</p>';
       openOverlay(h);
       $("ov-back").addEventListener("click", closeOverlay);
       track("history");
@@ -1027,7 +1044,7 @@ details.hday[open] summary{margin-bottom:4px}
       h += '<details class="hday"'+(shown<2?' open':'')+'><summary><span class="hd">'+DAYS[d.getDay()]+', '+MONTHS[d.getMonth()]+' '+d.getDate()+'</span><span class="hct">'+(wn?wn+(wn===1?' move':' moves'):'Done')+'</span></summary>'+(parts.length?parts.join(''):'<p>Workout done</p>')+'</details>';
       shown++;
     });
-    h += '<p class="note">Your history is saved on this phone only.</p>';
+    h += '<p class="note">'+historyNote()+'</p>';
     openOverlay(h);
     $("ov-back").addEventListener("click", closeOverlay);
     track("history");
@@ -1073,6 +1090,215 @@ details.hday[open] summary{margin-bottom:4px}
       var card = $("basics-hard");
       if(card) $("s-basics").scrollTop = Math.max(0, card.offsetTop - 12);
     }
+  });
+
+  // ---- Accounts (optional). Saving her workouts to an account so they follow her to a new phone.
+  // Starting a workout never needs an email. The offer shows once, after her first "I did this workout".
+  var SB_URL = "https://xwudxwtyltvfyvatoogs.supabase.co", SB_KEY = "sb_publishable_4ZwrFn2nl8FCHulrsiF7cg_D4RcDW3z";
+  var AUTH_KEY = "mm_auth_v1", OFFER_KEY = "mm_save_offer_seen", PRIVACY_URL = "https://musclemix.fit/policies/privacy-policy";
+  var auth = (function(){ var a = null; try{ a = JSON.parse(localStorage.getItem(AUTH_KEY)); }catch(err){ a = null; } return (a && a.at && a.rt && a.uid) ? a : null; })();
+  function keepAuth(){ try{ if(auth) localStorage.setItem(AUTH_KEY, JSON.stringify(auth)); else localStorage.removeItem(AUTH_KEY); }catch(err){} }
+  function sb(path, method, body, token, extra){
+    var h = {"apikey":SB_KEY, "Content-Type":"application/json"};
+    if(token) h["Authorization"] = "Bearer "+token;
+    if(extra) Object.keys(extra).forEach(function(k){ h[k] = extra[k]; });
+    return fetch(SB_URL+path, {method:method||"GET", headers:h, body: body===undefined ? undefined : JSON.stringify(body)}).then(function(r){
+      return r.text().then(function(t){ var j = null; try{ j = t ? JSON.parse(t) : null; }catch(err){ j = null; } return {ok:r.ok, status:r.status, data:j}; });
+    });
+  }
+  function takeSession(d){
+    var u = d.user || {}, md = u.user_metadata || {};
+    auth = {at:d.access_token, rt:d.refresh_token, exp:Math.floor(Date.now()/1000)+(d.expires_in||3600), uid:u.id || (auth && auth.uid), email:u.email || (auth && auth.email) || "",
+            asked: md.tips_asked===true || (auth ? auth.asked===true : false), tips: md.tips===true || (auth ? auth.tips===true : false)};
+    keepAuth();
+  }
+  function freshToken(){
+    if(!auth) return Promise.reject(new Error("signed-out"));
+    if(auth.exp - Math.floor(Date.now()/1000) > 90) return Promise.resolve(auth.at);
+    return sb("/auth/v1/token?grant_type=refresh_token", "POST", {refresh_token:auth.rt}).then(function(r){
+      if(r.ok && r.data && r.data.access_token){ takeSession(r.data); return auth.at; }
+      if(r.status===400 || r.status===401 || r.status===403){ auth = null; keepAuth(); renderWorkouts(); }
+      throw new Error("refresh-failed");
+    });
+  }
+  // Merge what is saved in her account with what is on this phone. History joins by day; the newest weight wins.
+  function mergeFromAccount(row){
+    if(!row) return;
+    var phoneIsFresh = sameAsDefault() && !state.extras.length && !state.log.length && !Object.keys(state.weights).length;
+    if(phoneIsFresh){
+      var w = row.workout, okw = Array.isArray(w) && w.length===DEFAULT_WORKOUT.length && w.every(function(id,i){ return typeof id==="string" && MOVES[id] && MOVES[id].set==="gym" && w.indexOf(id)===i; });
+      if(okw) state.workout = w.slice();
+      if(Array.isArray(row.extras)) state.extras = row.extras.filter(function(id,i,a){ return typeof id==="string" && MOVES[id] && a.indexOf(id)===i && state.workout.indexOf(id)<0; });
+    }
+    var byDay = {};
+    (Array.isArray(row.log)?row.log:[]).forEach(function(e){ if(e && typeof e.d==="string" && /^\d{4}-\d{2}-\d{2}$/.test(e.d)) byDay[e.d] = e; });
+    state.log.forEach(function(e){ byDay[e.d] = e; });
+    state.log = Object.keys(byDay).sort().map(function(k){ return byDay[k]; });
+    var rw = row.weights;
+    if(rw && typeof rw==="object") Object.keys(rw).forEach(function(id){
+      var v = rw[id]; if(!MOVES[id] || !v || typeof v.w!=="number" || !isFinite(v.w) || v.w<=0) return;
+      var mine = state.weights[id], d = typeof v.d==="string" ? v.d : "";
+      if(!mine || (mine.d||"") < d) state.weights[id] = {w:v.w, d:d};
+    });
+    try{
+      localStorage.setItem("mm_workout_v1", JSON.stringify(state.workout)); localStorage.setItem("mm_extras_v1", JSON.stringify(state.extras));
+      localStorage.setItem("mm_log_v1", JSON.stringify(state.log.slice(-400))); localStorage.setItem("mm_weights_v1", JSON.stringify(state.weights));
+    }catch(err){}
+  }
+  function pushNow(){
+    return freshToken().then(function(t){
+      return sb("/rest/v1/app_data?on_conflict=user_id", "POST",
+        {user_id:auth.uid, workout:state.workout, extras:state.extras, log:state.log.slice(-400), weights:state.weights, marketing_ok:auth.tips===true, updated_at:new Date().toISOString()},
+        t, {"Prefer":"resolution=merge-duplicates,return=minimal"});
+    });
+  }
+  var syncTimer = null, lastSync = 0;
+  function syncSoon(){ if(!auth) return; clearTimeout(syncTimer); syncTimer = setTimeout(function(){ pushNow().catch(function(){}); }, 1500); }
+  function syncAll(){
+    if(!auth) return Promise.resolve(false);
+    lastSync = Date.now();
+    return freshToken().then(function(t){
+      return sb("/rest/v1/app_data?select=workout,extras,log,weights,marketing_ok&user_id=eq."+encodeURIComponent(auth.uid), "GET", undefined, t);
+    }).then(function(r){
+      if(!r.ok) throw new Error("pull-failed");
+      mergeFromAccount(Array.isArray(r.data) ? r.data[0] : null);
+      renderWorkouts();
+      return pushNow();
+    }).then(function(r){ return !!(r && r.ok); });
+  }
+  function historyNote(){ return auth ? 'Your history is saved to your account.' : 'Your history is saved on this phone only.'; }
+  function accountLink(){
+    if(auth) return '<button class="asklink" data-account="1">Account</button>';
+    var seen = false; try{ seen = !!localStorage.getItem(OFFER_KEY); }catch(err){}
+    return (seen || state.log.length) ? '<button class="asklink" data-saveoffer="1">Save your workouts</button>' : '';
+  }
+  function maybeOfferSave(){
+    if(auth) return;
+    try{ if(localStorage.getItem(OFFER_KEY)) return; localStorage.setItem(OFFER_KEY,"1"); }catch(err){ return; }
+    showSaveOffer(); renderWorkouts();
+  }
+  function netMsg(r){
+    if(!r) return "No connection. Try again when you are back online.";
+    if(r.status===429) return "Please wait a minute, then try again.";
+    return "Something went wrong. Please try again.";
+  }
+  function showSaveOffer(prefill){
+    openOverlay('<button class="back" id="ov-back">&lsaquo; Back</button><div class="abox"><h2>Save your workouts</h2>'
+      + '<p>Keep your history and your weights, even if you change phones.</p>'
+      + '<input class="ainput" id="a-email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="Your email" aria-label="Your email" value="'+esc(prefill||"")+'">'
+      + '<p class="aerr" id="a-err" role="alert"></p>'
+      + '<button class="abtn" id="a-send">Email me a code</button>'
+      + '<div class="askline" style="margin-top:6px"><button class="asklink" id="a-notnow">Not now</button></div>'
+      + '<p class="note" style="text-align:center">We use your email to sign you in. <a href="'+PRIVACY_URL+'" target="_blank" rel="noopener" style="color:var(--gold)">Privacy</a></p></div>');
+    $("ov-back").addEventListener("click", closeOverlay);
+    $("a-notnow").addEventListener("click", closeOverlay);
+    var go = function(){
+      var em = $("a-email").value.trim().toLowerCase();
+      if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)){ $("a-err").textContent = "That email does not look right. Check it and try again."; return; }
+      var b = $("a-send"); b.disabled = true; b.textContent = "Sending...";
+      sb("/auth/v1/otp", "POST", {email:em, create_user:true}).then(function(r){
+        if(r.ok){ track("code-sent"); showCodeEntry(em); }
+        else { b.disabled = false; b.textContent = "Email me a code"; $("a-err").textContent = netMsg(r); }
+      }).catch(function(){ b.disabled = false; b.textContent = "Email me a code"; $("a-err").textContent = netMsg(null); });
+    };
+    $("a-send").addEventListener("click", go);
+    $("a-email").addEventListener("keydown", function(e){ if(e.key==="Enter") go(); });
+  }
+  function showCodeEntry(em){
+    openOverlay('<button class="back" id="ov-back">&lsaquo; Back</button><div class="abox"><h2>Check your email</h2>'
+      + '<p>We sent a 6-digit code to '+esc(em)+'.</p>'
+      + '<input class="ainput code" id="a-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" aria-label="6-digit code">'
+      + '<p class="aerr" id="a-err" role="alert"></p>'
+      + '<button class="abtn" id="a-in">Sign in</button>'
+      + '<p class="note">Don\'t see it? Check your Updates or Spam folder.</p>'
+      + '<div class="alinks"><button class="asklink" id="a-again">Send a new code</button><button class="asklink" id="a-other">Use a different email</button></div></div>');
+    $("ov-back").addEventListener("click", closeOverlay);
+    $("a-other").addEventListener("click", function(){ showSaveOffer(em); });
+    $("a-again").addEventListener("click", function(){
+      var a = $("a-again"); a.disabled = true;
+      sb("/auth/v1/otp", "POST", {email:em, create_user:true}).then(function(r){ a.disabled = false; $("a-err").textContent = r.ok ? "" : netMsg(r); if(r.ok) toast("New code sent"); })
+        .catch(function(){ a.disabled = false; $("a-err").textContent = netMsg(null); });
+    });
+    var go = function(){
+      var code = $("a-code").value.replace(/\D/g,"");
+      if(code.length!==6){ $("a-err").textContent = "Type the 6 digits from the email."; return; }
+      var b = $("a-in"); b.disabled = true; b.textContent = "Signing in...";
+      sb("/auth/v1/verify", "POST", {type:"email", email:em, token:code}).then(function(r){
+        if(r.ok && r.data && r.data.access_token){
+          takeSession(r.data); track("signed-in");
+          return syncAll().catch(function(){ return false; }).then(function(){
+            renderWorkouts();
+            if(auth && !auth.asked) showTipsQuestion(); else { closeOverlay(); toast("Your workouts are saved"); }
+          });
+        }
+        b.disabled = false; b.textContent = "Sign in";
+        $("a-err").textContent = (r.status===429) ? netMsg(r) : "That code did not work. Check it, or send a new one.";
+      }).catch(function(){ b.disabled = false; b.textContent = "Sign in"; $("a-err").textContent = netMsg(null); });
+    };
+    $("a-in").addEventListener("click", go);
+    $("a-code").addEventListener("input", function(){ var v = this.value.replace(/\D/g,"").slice(0,6); if(v!==this.value) this.value = v; });
+    $("a-code").addEventListener("keydown", function(e){ if(e.key==="Enter") go(); });
+    try{ $("a-code").focus(); }catch(err){}
+  }
+  function setTips(on){
+    if(!auth) return Promise.resolve();
+    auth.asked = true; auth.tips = !!on; keepAuth();
+    return freshToken().then(function(t){
+      return sb("/auth/v1/user", "PUT", {data:{tips_asked:true, tips:!!on}}, t).then(function(){ return pushNow(); });
+    }).catch(function(){});
+  }
+  function showTipsQuestion(){
+    openOverlay('<div class="abox"><h2>Your workouts are saved.</h2>'
+      + '<p>Want a short training tip by email each week as you get started? Now and then we may also send a note about what we make.</p>'
+      + '<div class="apair"><button class="abtn alt" id="a-yes">Yes, send me tips</button><button class="abtn alt" id="a-no">No thanks</button></div>'
+      + '<p class="note" style="text-align:center">You can change this anytime.</p></div>');
+    $("a-yes").addEventListener("click", function(){ setTips(true); track("tips-yes"); closeOverlay(); toast("You're in. Tips are on."); });
+    $("a-no").addEventListener("click", function(){ setTips(false); track("tips-no"); closeOverlay(); toast("Your workouts are saved"); });
+  }
+  function showAccount(){
+    if(!auth){ showSaveOffer(); return; }
+    openOverlay('<button class="back" id="ov-back">&lsaquo; Back</button><div class="abox"><h2>Account</h2>'
+      + '<p>Signed in as '+esc(auth.email)+'</p>'
+      + '<div class="arow"><span>Training tips by email</span><button class="atog'+(auth.tips?' on':'')+'" id="a-tips" aria-pressed="'+(auth.tips?'true':'false')+'">'+(auth.tips?'On':'Off')+'</button></div>'
+      + '<p class="aerr" id="a-err" role="alert"></p>'
+      + '<button class="abtn alt" id="a-out">Sign out</button>'
+      + '<div class="askline"><button class="asklink adanger" id="a-del">Delete my account</button></div></div>');
+    $("ov-back").addEventListener("click", closeOverlay);
+    $("a-tips").addEventListener("click", function(){ setTips(!auth.tips); showAccount(); });
+    $("a-out").addEventListener("click", function(){
+      var t = auth.at; auth = null; keepAuth(); sb("/auth/v1/logout", "POST", {}, t).catch(function(){});
+      closeOverlay(); renderWorkouts(); toast("Signed out. Your workouts are still on this phone.");
+    });
+    $("a-del").addEventListener("click", showDeleteConfirm);
+  }
+  function showDeleteConfirm(){
+    openOverlay('<button class="back" id="ov-back">&lsaquo; Back</button><div class="abox"><h2>Delete your account?</h2>'
+      + '<p>This permanently deletes your account and the workouts saved to it. It cannot be undone. What is on this phone stays on this phone.</p>'
+      + '<p class="aerr" id="a-err" role="alert"></p>'
+      + '<button class="abtn alt adanger" id="a-delyes" style="border-color:#f0a08a">Delete</button>'
+      + '<button class="abtn" id="a-delno">Keep my account</button></div>');
+    $("ov-back").addEventListener("click", showAccount);
+    $("a-delno").addEventListener("click", showAccount);
+    $("a-delyes").addEventListener("click", function(){
+      var b = $("a-delyes"); b.disabled = true; b.textContent = "Deleting...";
+      freshToken().then(function(t){ return sb("/rest/v1/rpc/delete_my_account", "POST", {}, t); }).then(function(r){
+        if(!r.ok) throw r;
+        auth = null; keepAuth(); track("account-deleted"); closeOverlay(); renderWorkouts(); toast("Your account is deleted");
+      }).catch(function(r){ b.disabled = false; b.textContent = "Delete"; $("a-err").textContent = netMsg(r && r.status ? r : null); });
+    });
+  }
+  document.addEventListener("click", function(e){
+    if(!e.target.closest) return;
+    if(e.target.closest("[data-account]")) showAccount();
+    else if(e.target.closest("[data-saveoffer]")) showSaveOffer();
+  });
+  // A leftover sign-in link in the address bar is never used: clear it.
+  try{ if(/access_token=|error_code=/.test(location.hash)) history.replaceState(null, "", location.pathname + location.search); }catch(err){}
+  // Signed in: bring this phone and her account in line on open, and when the app comes back to the front.
+  renderWorkouts();
+  if(auth){ syncAll().catch(function(){}); }
+  document.addEventListener("visibilitychange", function(){
+    if(document.visibilityState==="visible" && auth && Date.now()-lastSync > 60000) syncAll().catch(function(){});
   });
   // Show the steps once, on first open, unless the app is already on the home screen.
   (function(){
