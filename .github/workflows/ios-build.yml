@@ -1,0 +1,28 @@
+name: iPhone test build
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/ios-build.yml']
+jobs:
+  build:
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: store
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: Copy the app into the shell
+        run: |
+          mkdir -p www
+          cp ../index.html ../manifest.webmanifest ../*.png www/
+      - run: npx cap add ios
+      - run: npx cap sync ios
+      - name: Compile for the iPhone simulator (no Apple account needed)
+        run: |
+          cd ios/App
+          xcodebuild -project App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build | tail -40
+          exit ${PIPESTATUS[0]}
