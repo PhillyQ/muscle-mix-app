@@ -6,7 +6,7 @@
 <title>Muscle Mix</title>
 <link rel="apple-touch-icon" href="muscle-mix-icon-180.png">
 <meta name="apple-mobile-web-app-title" content="Muscle Mix">
-<meta name="mm-version" content="2026-12-04-6">
+<meta name="mm-version" content="2026-12-06-1">
 <link rel="manifest" href="manifest.webmanifest">
 <style>
 :root{--bg:#1C1B17;--panel:#26251f;--line:#3a382f;--gold:#DB9928;--gold-d:rgba(219,153,40,.55);--text:#FAF7F0;--mute:#CDC7B8}
@@ -113,6 +113,8 @@ nav button.on{color:var(--gold)}
 .arow{display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:0 0 12px;font-size:18px}
 .atog{min-width:76px;min-height:44px;border:2px solid var(--gold);border-radius:22px;background:transparent;color:var(--gold);font:inherit;font-size:16px;font-weight:700;cursor:pointer}
 .atog.on{background:var(--gold);color:#1C1B17}
+.dchips{display:flex;gap:6px;margin:0 0 14px}.dchips button{flex:1;min-height:52px;border:2px solid var(--line);border-radius:12px;background:transparent;color:inherit;font:inherit;font-size:15px;font-weight:700;padding:0;cursor:pointer}.dchips button.on{border-color:var(--gold);background:var(--gold);color:#1C1B17}
+.rtime{min-height:44px;border:2px solid var(--gold);border-radius:12px;background:transparent;color:var(--gold);font:inherit;font-size:18px;font-weight:700;padding:0 10px}
 .adanger{color:#f0a08a}
 
 .bodymap{display:flex;gap:14px;justify-content:center;margin:0 0 14px}
@@ -311,11 +313,15 @@ details.hday[open] summary{margin-bottom:4px}
     try{ if(COUNTER_CODE && window.goatcounter && window.goatcounter.count) window.goatcounter.count({path:name, title:name, event:true}); }catch(err){}
   }
   var HS_KEY = "mm_homescreen_seen";
+  /* True only inside the App Store / Google Play app. Everything that checks it does nothing on the website. */
+  var NATIVE = false; try{ NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()); }catch(err){ NATIVE = false; }
+  var REM_KEY = "mm_remind_v1", REM_SEEN = "mm_remind_seen", REM_EVE = "19:00", REM_MORN = "07:00";
+  var REM_DAYS = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"], REM_ORDER = [1,2,3,4,5,6,0];
   /* Update check: on open and each time the app comes back to the front, ask the server for the newest copy (never the saved one). If its version differs, load it once. */
   var VER_KEY = "mm_reloaded_for", checking = false;
   function runVersion(){ var m = document.querySelector('meta[name="mm-version"]'); return m ? m.getAttribute("content") : ""; }
   function checkForUpdate(){
-    if(checking || (navigator.onLine === false)) return;
+    if(NATIVE || checking || (navigator.onLine === false)) return;
     checking = true;
     var url = location.href.split("#")[0].split("?")[0];
     fetch(url + "?mmcheck=" + Date.now(), { cache: "no-store" }).then(function(r){ return r.ok ? r.text() : ""; }).then(function(t){
@@ -330,7 +336,7 @@ details.hday[open] summary{margin-bottom:4px}
   }
   checkForUpdate();
   /* Offline access: a small helper file saves the app on the phone after the first visit. */
-  if("serviceWorker" in navigator){ window.addEventListener("load", function(){ navigator.serviceWorker.register("sw.js").catch(function(){}); }); }
+  if(!NATIVE && "serviceWorker" in navigator){ window.addEventListener("load", function(){ navigator.serviceWorker.register("sw.js").catch(function(){}); }); }
   document.addEventListener("visibilitychange", function(){ if(document.visibilityState === "visible") checkForUpdate(); });
   window.addEventListener("pageshow", function(e){ if(e.persisted) checkForUpdate(); });
 
@@ -563,7 +569,7 @@ details.hday[open] summary{margin-bottom:4px}
     var k = dayKey(new Date());
     if(doneToday()){ state.log = state.log.filter(function(e){ return e.d!==k; }); track("undo-done"); }
     else { var ids = state.workout.concat(state.extras); state.log.push({d:k, m:ids, w:snapshotWeights(ids)}); track("done"); var justDone = true; }
-    saveLog(); renderWorkouts();
+    saveLog(); remindSync(); renderWorkouts();
     if(justDone) maybeOfferSave();
   }
   function weekCount(){
@@ -575,12 +581,14 @@ details.hday[open] summary{margin-bottom:4px}
     var h = '<div class="donebox"><button class="donebtn'+(done?' on':'')+'" data-done="1" aria-pressed="'+(done?'true':'false')+'">'+(done?'&#10003; Done today':'I did this workout')+'</button>';
     h += '<p class="note">'+(n ? 'This week: '+n+(n<2?' of 2 workouts.':' workouts.'+(n===2?' That is your two.':'')) : 'Tap it when you finish. It keeps count of your week.')+(done?' Tap again to undo.':'')+'</p>';
     h += '<button class="asklink" data-history="1">Your history</button>';
+    h += remindLink();
     h += accountLink();
     h += '</div>';
     return h;
   }
   state.log = loadLog();
   state.weights = loadWeights();
+  state.remind = loadRemind();
   var $ = function(id){return document.getElementById(id);};
 
   function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
@@ -1166,6 +1174,115 @@ details.hday[open] summary{margin-bottom:4px}
       return pushNow();
     }).then(function(r){ return !!(r && r.ok); });
   }
+  /* ---- Workout reminders (store app only) ----
+     One reminder per planned workout. Each is set on the phone as its own one-time notification for the next four weeks,
+     and the list is rebuilt every time the app opens, a workout is logged, or a setting changes. That is what lets a
+     logged workout cancel its own reminder, lets a pause end on its own, and means a missed day gets nothing.
+     ALL WORDING BELOW IS PLACEHOLDER until Phillip rules on it. */
+  var REM_TEXT = {
+    title: "Workout reminders",
+    why: "We recommend starting with two days a week. It is enough to build strength, and easy to keep. Change the days or add more anytime.",
+    noteTitle: "Muscle Mix",
+    noteEve: "Your workout is tomorrow.",
+    noteMorn: "Your workout is today.",
+    blocked: "Notifications are turned off for Muscle Mix in your phone's settings. Turn them on there, then try again.",
+    noDays: "Pick at least one day."
+  };
+  function remindApi(){ try{ return NATIVE ? window.Capacitor.Plugins.LocalNotifications : null; }catch(err){ return null; } }
+  function loadRemind(){
+    var r = null; try{ r = JSON.parse(localStorage.getItem(REM_KEY)); }catch(err){ r = null; }
+    if(!r || !Array.isArray(r.days) || !/^\d\d:\d\d$/.test(r.time||"")) r = {on:false, days:[1,4], time:REM_EVE, when:"eve", pause:""};
+    return r;
+  }
+  function saveRemind(){ try{ localStorage.setItem(REM_KEY, JSON.stringify(state.remind)); }catch(err){} }
+  function remindPaused(now){ return !!(state.remind.pause && state.remind.pause >= dayKey(now||new Date())); }
+  /* The list of reminders that should exist right now. No side effects. */
+  function remindPlan(now){
+    var r = state.remind, out = [];
+    if(!r.on || !r.days.length) return out;
+    var hm = r.time.split(":"), logged = {};
+    state.log.forEach(function(e){ logged[e.d] = 1; });
+    for(var i=0;i<=28;i++){
+      var d = new Date(now.getFullYear(), now.getMonth(), now.getDate()+i);
+      if(r.days.indexOf(d.getDay())<0) continue;
+      var at = new Date(d.getFullYear(), d.getMonth(), d.getDate()-(r.when==="eve"?1:0), +hm[0], +hm[1], 0);
+      if(at <= now) continue;                                   /* already past: a missed day gets silence */
+      if(r.pause && dayKey(d) <= r.pause) continue;             /* paused through this workout day */
+      if(logged[dayKey(d)]) continue;                           /* she already did this day's workout */
+      if(logged[dayKey(at)] && r.days.indexOf(at.getDay())<0) continue; /* she trained early, the day before */
+      out.push({ id:(d.getFullYear()%100)*10000+(d.getMonth()+1)*100+d.getDate(), at:at, day:dayKey(d), body:(r.when==="eve"?REM_TEXT.noteEve:REM_TEXT.noteMorn) });
+    }
+    return out;
+  }
+  var remindChain = Promise.resolve();
+  function remindSync(){
+    var api = remindApi(); if(!api) return remindChain;
+    remindChain = remindChain.then(function(){
+      return api.getPending().then(function(p){
+        var old = (p && p.notifications) || [];
+        return old.length ? api.cancel({notifications: old.map(function(n){ return {id:n.id}; })}) : null;
+      }).then(function(){
+        var plan = remindPlan(new Date());
+        if(!plan.length) return null;
+        return api.schedule({notifications: plan.map(function(n){ return {id:n.id, title:REM_TEXT.noteTitle, body:n.body, schedule:{at:n.at, allowWhileIdle:true}}; })});
+      });
+    }).catch(function(){});
+    return remindChain;
+  }
+  function remindDayNames(days){ return REM_ORDER.filter(function(d){ return days.indexOf(d)>=0; }).map(function(d){ return REM_DAYS[d]; }).join(", "); }
+  function remindLink(){
+    if(!NATIVE) return "";
+    var r = state.remind;
+    return '<button class="asklink" data-remind="1">'+(r.on ? (remindPaused() ? 'Reminders paused' : 'Reminders: '+esc(remindDayNames(r.days))) : 'Set workout reminders')+'</button>';
+  }
+  function fmtDay(k){ var d = parseDay(k); return REM_DAYS[d.getDay()]+" "+(d.getMonth()+1)+"/"+d.getDate(); }
+  function showRemind(first){
+    var r = state.remind, draft = {days:r.days.slice(), time:r.time, when:r.when};
+    function paint(msg){
+      var paused = r.on && remindPaused();
+      var h = (first ? '' : '<button class="back" id="ov-back">&lsaquo; Back</button>') + '<div class="abox"><h2>'+REM_TEXT.title+'</h2><p>'+REM_TEXT.why+'</p>';
+      h += '<div class="dchips">'+REM_ORDER.map(function(d){ return '<button data-rd="'+d+'" class="'+(draft.days.indexOf(d)>=0?'on':'')+'" aria-pressed="'+(draft.days.indexOf(d)>=0?'true':'false')+'">'+REM_DAYS[d]+'</button>'; }).join("")+'</div>';
+      h += '<div class="arow"><span>Remind me</span><button class="atog on" id="r-when" style="padding:0 14px">'+(draft.when==="eve"?'The evening before':'The morning of')+'</button></div>';
+      h += '<div class="arow"><span>At</span><input class="rtime" type="time" id="r-time" value="'+draft.time+'"></div>';
+      h += '<p class="aerr" id="r-err" role="alert">'+(msg||"")+'</p>';
+      h += '<button class="abtn" id="r-save">'+(r.on?'Save':'Set my reminders')+'</button>';
+      if(r.on){
+        h += paused ? '<p class="note" style="text-align:center">Paused. Reminders start again after '+fmtDay(r.pause)+'.</p><button class="abtn alt" id="r-resume">Start again now</button>'
+                    : '<p class="note" style="text-align:center">Sick or traveling? Pause them. They start again on their own.</p><div class="apair"><button class="abtn alt" id="r-p1">Pause 1 week</button><button class="abtn alt" id="r-p2">Pause 2 weeks</button></div>';
+        h += '<div class="askline"><button class="asklink" id="r-off">Turn reminders off</button></div>';
+      }
+      if(first) h += '<div class="askline"><button class="asklink" id="r-skip">Not now</button></div>';
+      h += '</div>';
+      openOverlay(h);
+      if($("ov-back")) $("ov-back").addEventListener("click", closeOverlay);
+      Array.prototype.forEach.call(document.querySelectorAll("[data-rd]"), function(b){ b.addEventListener("click", function(){
+        var d = +b.getAttribute("data-rd"), k = draft.days.indexOf(d); if(k>=0) draft.days.splice(k,1); else draft.days.push(d); paint();
+      }); });
+      $("r-time").addEventListener("change", function(){ if(/^\d\d:\d\d/.test(this.value)) draft.time = this.value.slice(0,5); });
+      $("r-when").addEventListener("click", function(){
+        var wasDefault = draft.time === (draft.when==="eve"?REM_EVE:REM_MORN);
+        draft.when = draft.when==="eve" ? "morn" : "eve";
+        if(wasDefault) draft.time = draft.when==="eve"?REM_EVE:REM_MORN;
+        paint();
+      });
+      $("r-save").addEventListener("click", function(){
+        if(!draft.days.length){ paint(REM_TEXT.noDays); return; }
+        var api = remindApi(), btn = this; btn.disabled = true;
+        (api ? api.requestPermissions() : Promise.resolve({display:"granted"})).then(function(res){
+          if(!res || res.display !== "granted"){ paint(REM_TEXT.blocked); return; }
+          r.on = true; r.days = draft.days.slice(); r.time = draft.time; r.when = draft.when; saveRemind();
+          remindSync(); track("remind-set"); closeOverlay(); renderWorkouts(); toast("Reminders set: "+remindDayNames(r.days));
+        }).catch(function(){ paint(REM_TEXT.blocked); });
+      });
+      function pause(weeks){ var n = new Date(); r.pause = dayKey(new Date(n.getFullYear(), n.getMonth(), n.getDate()+weeks*7)); saveRemind(); remindSync(); track("remind-pause"); renderWorkouts(); paint(); }
+      if($("r-p1")) $("r-p1").addEventListener("click", function(){ pause(1); });
+      if($("r-p2")) $("r-p2").addEventListener("click", function(){ pause(2); });
+      if($("r-resume")) $("r-resume").addEventListener("click", function(){ r.pause = ""; saveRemind(); remindSync(); renderWorkouts(); paint(); });
+      if($("r-off")) $("r-off").addEventListener("click", function(){ r.on = false; r.pause = ""; saveRemind(); remindSync(); track("remind-off"); closeOverlay(); renderWorkouts(); toast("Reminders are off"); });
+      if($("r-skip")) $("r-skip").addEventListener("click", closeOverlay);
+    }
+    paint();
+  }
   function historyNote(){ return auth ? 'Your history is saved to your account.' : 'Your history is saved on this phone only.'; }
   function accountLink(){
     if(auth) return '<button class="asklink" data-account="1">Account</button>';
@@ -1290,18 +1407,26 @@ details.hday[open] summary{margin-bottom:4px}
   document.addEventListener("click", function(e){
     if(!e.target.closest) return;
     if(e.target.closest("[data-account]")) showAccount();
+    if(e.target.closest("[data-remind]")) showRemind(false);
     else if(e.target.closest("[data-saveoffer]")) showSaveOffer();
   });
   // A leftover sign-in link in the address bar is never used: clear it.
   try{ if(/access_token=|error_code=/.test(location.hash)) history.replaceState(null, "", location.pathname + location.search); }catch(err){}
   // Signed in: bring this phone and her account in line on open, and when the app comes back to the front.
   renderWorkouts();
+  remindSync();
   if(auth){ syncAll().catch(function(){}); }
   document.addEventListener("visibilitychange", function(){
+    if(document.visibilityState==="visible") remindSync();
     if(document.visibilityState==="visible" && auth && Date.now()-lastSync > 60000) syncAll().catch(function(){});
   });
   // Show the steps once, on first open, unless the app is already on the home screen.
   (function(){
+    if(NATIVE){
+      /* Store app: no home-screen steps. Offer the reminder setup once, on first open. */
+      try{ if(localStorage.getItem(REM_SEEN)) return; localStorage.setItem(REM_SEEN,"1"); }catch(err){ return; }
+      showRemind(true); return;
+    }
     if(isStandalone()) return;
     try{ if(localStorage.getItem(HS_KEY)) return; }catch(err){}
     showHomeScreen();
