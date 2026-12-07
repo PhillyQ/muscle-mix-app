@@ -6,7 +6,7 @@
 <title>Muscle Mix</title>
 <link rel="apple-touch-icon" href="muscle-mix-icon-180.png">
 <meta name="apple-mobile-web-app-title" content="Muscle Mix">
-<meta name="mm-version" content="2026-12-06-1">
+<meta name="mm-version" content="2026-12-07-1">
 <link rel="manifest" href="manifest.webmanifest">
 <style>
 :root{--bg:#1C1B17;--panel:#26251f;--line:#3a382f;--gold:#DB9928;--gold-d:rgba(219,153,40,.55);--text:#FAF7F0;--mute:#CDC7B8}
@@ -503,7 +503,7 @@ details.hday[open] summary{margin-bottom:4px}
     if(ok){ for(var i=0;i<DEFAULT_WORKOUT.length;i++){ if(typeof w[i]!=="string" || !MOVES[w[i]] || MOVES[w[i]].set!=="gym" || w.indexOf(w[i])!==i){ ok=false; break; } } }
     return ok ? w : DEFAULT_WORKOUT.slice();
   }
-  function saveWorkout(){ try{ localStorage.setItem("mm_workout_v1", JSON.stringify(state.workout)); }catch(err){} syncSoon(); }
+  function saveWorkout(){ try{ localStorage.setItem("mm_workout_v1", JSON.stringify(state.workout)); }catch(err){} syncSoon(); remindSync(); }
   function setWorkoutMove(i, id){ state.workout[i] = id; saveWorkout(); renderWorkouts(); track("swap-"+id); }
   function slotOf(id){ for(var i=0;i<SLOTS.length;i++){ if(SLOTS[i].indexOf(id)>=0) return i; } return -1; }
   function sameAsDefault(){ for(var i=0;i<DEFAULT_WORKOUT.length;i++){ if(state.workout[i]!==DEFAULT_WORKOUT[i]) return false; } return true; }
@@ -514,7 +514,7 @@ details.hday[open] summary{margin-bottom:4px}
     if(Array.isArray(x)) x.forEach(function(id){ if(typeof id==="string" && MOVES[id] && out.indexOf(id)<0 && state.workout.indexOf(id)<0) out.push(id); });
     return out;
   }
-  function saveExtras(){ try{ localStorage.setItem("mm_extras_v1", JSON.stringify(state.extras)); }catch(err){} syncSoon(); }
+  function saveExtras(){ try{ localStorage.setItem("mm_extras_v1", JSON.stringify(state.extras)); }catch(err){} syncSoon(); remindSync(); }
   function inWorkout(id){ return state.workout.indexOf(id)>=0 || state.extras.indexOf(id)>=0; }
   function addable(){ return Object.keys(MOVES).filter(function(id){ return state.workout.indexOf(id)<0; }); }
   function addExtra(id){ if(!MOVES[id] || inWorkout(id)) return false; state.extras.push(id); saveExtras(); renderWorkouts(); track("add-"+id); return true; }
@@ -1176,26 +1176,53 @@ details.hday[open] summary{margin-bottom:4px}
   }
   /* ---- Workout reminders (store app only) ----
      One reminder per planned workout. Each is set on the phone as its own one-time notification for the next four weeks,
-     and the list is rebuilt every time the app opens, a workout is logged, or a setting changes. That is what lets a
-     logged workout cancel its own reminder, lets a pause end on its own, and means a missed day gets nothing.
-     ALL WORDING BELOW IS PLACEHOLDER until Phillip rules on it. */
+     and the list is rebuilt every time the app opens, a workout is logged, a move is swapped, or a setting changes.
+     Design rule (Phillip, Dec 7 2026): this has to work for the woman who never logs anything, so the tip runs off
+     weeks since she set her reminders, never off her logged data. Never tell her she is behind. Never say "coach" or "tailored".
+     Wording marked APPROVED is Phillip's. Wording marked DRAFT is Claude's and still needs his read. */
   var REM_TEXT = {
-    title: "Workout reminders",
-    why: "We recommend starting with two days a week. It is enough to build strength, and easy to keep. Change the days or add more anytime.",
+    title: "Workout reminders",                                  /* DRAFT */
+    why: "We recommend starting with two workouts a week, three machines, three sets each. Which two days work for you? We picked Monday and Thursday so you get a couple of days to recover in between. Change them anytime.", /* APPROVED */
+    whenQ: "When do you want your reminder?",                    /* APPROVED */
+    whenEve: "The evening before", whenMorn: "The morning of",   /* APPROVED */
+    permission: "Get a reminder before each workout, with tips matched to where you are, so you get the most out of every session.", /* APPROVED */
+    paused: "Taking a break? Rest up. You won't lose as much strength as you think, and we're in this for the long haul.", /* APPROVED */
+    pausedNext: "We'll remind you again on {day}. Want to hear from us sooner? Start them back up anytime. We're here.", /* his direction Dec 7, Claude's diction */
+    back: "Welcome back. Start a little lighter than last time. You'll be back to it within a week or two.", /* APPROVED */
+    tipSore: "Sore after your first workouts? That's normal. It eases as your body adapts.", /* DRAFT, from his direction */
+    tips: [                                                      /* APPROVED */
+      "Stay at the same weight until you can get 12 reps, then go up next time.",
+      "The last few reps should feel hard. That's the point.",
+      "Go as heavy as you can with a full, controlled range of motion.",
+      "Missed one? Just pick up with the next workout."
+    ],
     noteTitle: "Muscle Mix",
-    noteEve: "Your workout is tomorrow.",
-    noteMorn: "Your workout is today.",
-    blocked: "Notifications are turned off for Muscle Mix in your phone's settings. Turn them on there, then try again.",
-    noDays: "Pick at least one day."
+    blocked: "Notifications are turned off for Muscle Mix in your phone's settings. Turn them on there, then try again.", /* DRAFT */
+    noDays: "Pick at least one day."                             /* DRAFT */
   };
   function remindApi(){ try{ return NATIVE ? window.Capacitor.Plugins.LocalNotifications : null; }catch(err){ return null; } }
   function loadRemind(){
     var r = null; try{ r = JSON.parse(localStorage.getItem(REM_KEY)); }catch(err){ r = null; }
-    if(!r || !Array.isArray(r.days) || !/^\d\d:\d\d$/.test(r.time||"")) r = {on:false, days:[1,4], time:REM_EVE, when:"eve", pause:""};
+    if(!r || !Array.isArray(r.days) || !/^\d\d:\d\d$/.test(r.time||"")) r = {on:false, days:[1,4], time:REM_EVE, when:"eve", pause:"", start:"", back:""};
+    if(typeof r.start !== "string") r.start = ""; if(typeof r.back !== "string") r.back = "";
     return r;
   }
   function saveRemind(){ try{ localStorage.setItem(REM_KEY, JSON.stringify(state.remind)); }catch(err){} }
   function remindPaused(now){ return !!(state.remind.pause && state.remind.pause >= dayKey(now||new Date())); }
+  /* Line one: her workout as it stands today, so a swapped machine shows up in the next reminder. */
+  function remindWorkoutLine(when){
+    var names = state.workout.concat(state.extras).map(function(id){ return MOVES[id] ? MOVES[id].name.toLowerCase() : ""; }).filter(Boolean);
+    return (when==="eve" ? "Tomorrow: " : "Today: ") + names.join(", ") + ". Three sets each.";
+  }
+  /* Line two: one tip, chosen by weeks since she set her reminders. Weeks 1-2 soreness, then the pool in turn. */
+  function remindTip(d){
+    var r = state.remind, start = r.start ? parseDay(r.start) : d;
+    var days = Math.max(0, Math.round((d - start) / 86400000)), week = Math.floor(days / 7);
+    if(week < 2) return REM_TEXT.tipSore;
+    var order = REM_ORDER.filter(function(x){ return r.days.indexOf(x)>=0; });
+    var n = (week - 2) * Math.max(1, order.length) + Math.max(0, order.indexOf(d.getDay()));
+    return REM_TEXT.tips[n % REM_TEXT.tips.length];
+  }
   /* The list of reminders that should exist right now. No side effects. */
   function remindPlan(now){
     var r = state.remind, out = [];
@@ -1210,7 +1237,9 @@ details.hday[open] summary{margin-bottom:4px}
       if(r.pause && dayKey(d) <= r.pause) continue;             /* paused through this workout day */
       if(logged[dayKey(d)]) continue;                           /* she already did this day's workout */
       if(logged[dayKey(at)] && r.days.indexOf(at.getDay())<0) continue; /* she trained early, the day before */
-      out.push({ id:(d.getFullYear()%100)*10000+(d.getMonth()+1)*100+d.getDate(), at:at, day:dayKey(d), body:(r.when==="eve"?REM_TEXT.noteEve:REM_TEXT.noteMorn) });
+      var first = !out.length, isBack = (r.back === "pending" && first) || r.back === dayKey(d);
+      out.push({ id:(d.getFullYear()%100)*10000+(d.getMonth()+1)*100+d.getDate(), at:at, day:dayKey(d),
+        body: remindWorkoutLine(r.when) + "\n" + (isBack ? REM_TEXT.back : remindTip(d)) });
     }
     return out;
   }
@@ -1218,13 +1247,16 @@ details.hday[open] summary{margin-bottom:4px}
   function remindSync(){
     var api = remindApi(); if(!api) return remindChain;
     remindChain = remindChain.then(function(){
+      var r = state.remind, now = new Date(), plan = remindPlan(now);
+      /* Pin the welcome-back line to one workout day, and drop it once that day has gone by. */
+      if(r.back === "pending" && plan.length){ r.back = plan[0].day; saveRemind(); }
+      else if(r.back && r.back !== "pending" && r.back < dayKey(now)){ r.back = ""; saveRemind(); plan = remindPlan(now); }
       return api.getPending().then(function(p){
         var old = (p && p.notifications) || [];
         return old.length ? api.cancel({notifications: old.map(function(n){ return {id:n.id}; })}) : null;
       }).then(function(){
-        var plan = remindPlan(new Date());
         if(!plan.length) return null;
-        return api.schedule({notifications: plan.map(function(n){ return {id:n.id, title:REM_TEXT.noteTitle, body:n.body, schedule:{at:n.at, allowWhileIdle:true}}; })});
+        return api.schedule({notifications: plan.map(function(n){ return {id:n.id, title:REM_TEXT.noteTitle, body:n.body, largeBody:n.body, schedule:{at:n.at, allowWhileIdle:true}}; })});
       });
     }).catch(function(){});
     return remindChain;
@@ -1235,20 +1267,24 @@ details.hday[open] summary{margin-bottom:4px}
     var r = state.remind;
     return '<button class="asklink" data-remind="1">'+(r.on ? (remindPaused() ? 'Reminders paused' : 'Reminders: '+esc(remindDayNames(r.days))) : 'Set workout reminders')+'</button>';
   }
-  function fmtDay(k){ var d = parseDay(k); return REM_DAYS[d.getDay()]+" "+(d.getMonth()+1)+"/"+d.getDate(); }
   function showRemind(first){
     var r = state.remind, draft = {days:r.days.slice(), time:r.time, when:r.when};
     function paint(msg){
       var paused = r.on && remindPaused();
       var h = (first ? '' : '<button class="back" id="ov-back">&lsaquo; Back</button>') + '<div class="abox"><h2>'+REM_TEXT.title+'</h2><p>'+REM_TEXT.why+'</p>';
       h += '<div class="dchips">'+REM_ORDER.map(function(d){ return '<button data-rd="'+d+'" class="'+(draft.days.indexOf(d)>=0?'on':'')+'" aria-pressed="'+(draft.days.indexOf(d)>=0?'true':'false')+'">'+REM_DAYS[d]+'</button>'; }).join("")+'</div>';
-      h += '<div class="arow"><span>Remind me</span><button class="atog on" id="r-when" style="padding:0 14px">'+(draft.when==="eve"?'The evening before':'The morning of')+'</button></div>';
+      h += '<p style="margin-bottom:8px">'+REM_TEXT.whenQ+'</p>';
+      h += '<div class="dchips"><button data-rw="eve" class="'+(draft.when==="eve"?'on':'')+'" aria-pressed="'+(draft.when==="eve"?'true':'false')+'">'+REM_TEXT.whenEve+'</button><button data-rw="morn" class="'+(draft.when==="morn"?'on':'')+'" aria-pressed="'+(draft.when==="morn"?'true':'false')+'">'+REM_TEXT.whenMorn+'</button></div>';
       h += '<div class="arow"><span>At</span><input class="rtime" type="time" id="r-time" value="'+draft.time+'"></div>';
+      if(!r.on) h += '<p class="note">'+REM_TEXT.permission+'</p>';
       h += '<p class="aerr" id="r-err" role="alert">'+(msg||"")+'</p>';
       h += '<button class="abtn" id="r-save">'+(r.on?'Save':'Set my reminders')+'</button>';
       if(r.on){
-        h += paused ? '<p class="note" style="text-align:center">Paused. Reminders start again after '+fmtDay(r.pause)+'.</p><button class="abtn alt" id="r-resume">Start again now</button>'
-                    : '<p class="note" style="text-align:center">Sick or traveling? Pause them. They start again on their own.</p><div class="apair"><button class="abtn alt" id="r-p1">Pause 1 week</button><button class="abtn alt" id="r-p2">Pause 2 weeks</button></div>';
+        var nx = paused ? remindPlan(new Date())[0] : null;
+        var MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"], DAYS = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+        var nxDay = nx ? DAYS[nx.at.getDay()]+", "+MONTHS[nx.at.getMonth()]+" "+nx.at.getDate() : "";
+        h += paused ? '<p class="note" style="text-align:center">'+REM_TEXT.paused+(nxDay ? ' '+REM_TEXT.pausedNext.replace("{day}", nxDay) : '')+'</p><button class="abtn alt" id="r-resume">Start my reminders again</button>'
+                    : '<div class="apair"><button class="abtn alt" id="r-p1">Pause 1 week</button><button class="abtn alt" id="r-p2">Pause 2 weeks</button></div>';
         h += '<div class="askline"><button class="asklink" id="r-off">Turn reminders off</button></div>';
       }
       if(first) h += '<div class="askline"><button class="asklink" id="r-skip">Not now</button></div>';
@@ -1259,26 +1295,26 @@ details.hday[open] summary{margin-bottom:4px}
         var d = +b.getAttribute("data-rd"), k = draft.days.indexOf(d); if(k>=0) draft.days.splice(k,1); else draft.days.push(d); paint();
       }); });
       $("r-time").addEventListener("change", function(){ if(/^\d\d:\d\d/.test(this.value)) draft.time = this.value.slice(0,5); });
-      $("r-when").addEventListener("click", function(){
+      Array.prototype.forEach.call(document.querySelectorAll("[data-rw]"), function(b){ b.addEventListener("click", function(){
+        var w = b.getAttribute("data-rw"); if(w === draft.when) return;
         var wasDefault = draft.time === (draft.when==="eve"?REM_EVE:REM_MORN);
-        draft.when = draft.when==="eve" ? "morn" : "eve";
-        if(wasDefault) draft.time = draft.when==="eve"?REM_EVE:REM_MORN;
+        draft.when = w; if(wasDefault) draft.time = w==="eve"?REM_EVE:REM_MORN;
         paint();
-      });
+      }); });
       $("r-save").addEventListener("click", function(){
         if(!draft.days.length){ paint(REM_TEXT.noDays); return; }
         var api = remindApi(), btn = this; btn.disabled = true;
         (api ? api.requestPermissions() : Promise.resolve({display:"granted"})).then(function(res){
           if(!res || res.display !== "granted"){ paint(REM_TEXT.blocked); return; }
-          r.on = true; r.days = draft.days.slice(); r.time = draft.time; r.when = draft.when; saveRemind();
+          r.on = true; r.days = draft.days.slice(); r.time = draft.time; r.when = draft.when; if(!r.start) r.start = dayKey(new Date()); saveRemind();
           remindSync(); track("remind-set"); closeOverlay(); renderWorkouts(); toast("Reminders set: "+remindDayNames(r.days));
         }).catch(function(){ paint(REM_TEXT.blocked); });
       });
-      function pause(weeks){ var n = new Date(); r.pause = dayKey(new Date(n.getFullYear(), n.getMonth(), n.getDate()+weeks*7)); saveRemind(); remindSync(); track("remind-pause"); renderWorkouts(); paint(); }
+      function pause(weeks){ var n = new Date(); r.pause = dayKey(new Date(n.getFullYear(), n.getMonth(), n.getDate()+weeks*7)); r.back = "pending"; saveRemind(); remindSync(); track("remind-pause"); renderWorkouts(); paint(); }
       if($("r-p1")) $("r-p1").addEventListener("click", function(){ pause(1); });
       if($("r-p2")) $("r-p2").addEventListener("click", function(){ pause(2); });
-      if($("r-resume")) $("r-resume").addEventListener("click", function(){ r.pause = ""; saveRemind(); remindSync(); renderWorkouts(); paint(); });
-      if($("r-off")) $("r-off").addEventListener("click", function(){ r.on = false; r.pause = ""; saveRemind(); remindSync(); track("remind-off"); closeOverlay(); renderWorkouts(); toast("Reminders are off"); });
+      if($("r-resume")) $("r-resume").addEventListener("click", function(){ r.pause = ""; r.back = "pending"; saveRemind(); remindSync(); renderWorkouts(); paint(); });
+      if($("r-off")) $("r-off").addEventListener("click", function(){ r.on = false; r.pause = ""; r.back = ""; saveRemind(); remindSync(); track("remind-off"); closeOverlay(); renderWorkouts(); toast("Reminders are off"); });
       if($("r-skip")) $("r-skip").addEventListener("click", closeOverlay);
     }
     paint();
