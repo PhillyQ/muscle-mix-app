@@ -6,7 +6,7 @@
 <title>Muscle Mix</title>
 <link rel="apple-touch-icon" href="muscle-mix-icon-180.png">
 <meta name="apple-mobile-web-app-title" content="Muscle Mix">
-<meta name="mm-version" content="2026-12-07-1">
+<meta name="mm-version" content="2026-12-07-2">
 <link rel="manifest" href="manifest.webmanifest">
 <style>
 :root{--bg:#1C1B17;--panel:#26251f;--line:#3a382f;--gold:#DB9928;--gold-d:rgba(219,153,40,.55);--text:#FAF7F0;--mute:#CDC7B8}
@@ -1103,7 +1103,7 @@ details.hday[open] summary{margin-bottom:4px}
   // ---- Accounts (optional). Saving her workouts to an account so they follow her to a new phone.
   // Starting a workout never needs an email. The offer shows once, after her first "I did this workout".
   var SB_URL = "https://xwudxwtyltvfyvatoogs.supabase.co", SB_KEY = "sb_publishable_4ZwrFn2nl8FCHulrsiF7cg_D4RcDW3z";
-  var AUTH_KEY = "mm_auth_v1", OFFER_KEY = "mm_save_offer_seen", PRIVACY_URL = "https://musclemix.fit/policies/privacy-policy";
+  var AUTH_KEY = "mm_auth_v1", OFFER_KEY = "mm_save_offer_seen", PRIVACY_URL = "https://musclemix.fit/policies/privacy-policy"; var HEALTH_URL = "https://app.musclemix.fit/health-data.html";
   var auth = (function(){ var a = null; try{ a = JSON.parse(localStorage.getItem(AUTH_KEY)); }catch(err){ a = null; } return (a && a.at && a.rt && a.uid) ? a : null; })();
   function keepAuth(){ try{ if(auth) localStorage.setItem(AUTH_KEY, JSON.stringify(auth)); else localStorage.removeItem(AUTH_KEY); }catch(err){} }
   function sb(path, method, body, token, extra){
@@ -1189,7 +1189,7 @@ details.hday[open] summary{margin-bottom:4px}
     paused: "Taking a break? Rest up. You won't lose as much strength as you think, and we're in this for the long haul.", /* APPROVED */
     pausedNext: "We'll remind you again on {day}. Want to hear from us sooner? Start them back up anytime. We're here.", /* his direction Dec 7, Claude's diction */
     back: "Welcome back. Start a little lighter than last time. You'll be back to it within a week or two.", /* APPROVED */
-    tipSore: "Sore after your first workouts? That's normal. It eases as your body adapts.", /* DRAFT, from his direction */
+    tipSore: "A little soreness is normal. It eases as your body adapts.", /* APPROVED Dec 7 */
     tips: [                                                      /* APPROVED */
       "Stay at the same weight until you can get 12 reps, then go up next time.",
       "The last few reps should feel hard. That's the point.",
@@ -1337,12 +1337,12 @@ details.hday[open] summary{margin-bottom:4px}
   }
   function showSaveOffer(prefill){
     openOverlay('<button class="back" id="ov-back">&lsaquo; Back</button><div class="abox"><h2>Save your workouts</h2>'
-      + '<p>Keep your history and your weights, even if you change phones.</p>'
+      + '<p>Your email is your key. We\'ll send you a code to log in, no password needed. Your workout history is saved and ready on any device.</p>'
       + '<input class="ainput" id="a-email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="Your email" aria-label="Your email" value="'+esc(prefill||"")+'">'
       + '<p class="aerr" id="a-err" role="alert"></p>'
       + '<button class="abtn" id="a-send">Email me a code</button>'
       + '<div class="askline" style="margin-top:6px"><button class="asklink" id="a-notnow">Not now</button></div>'
-      + '<p class="note" style="text-align:center">We use your email to sign you in. <a href="'+PRIVACY_URL+'" target="_blank" rel="noopener" style="color:var(--gold)">Privacy</a></p></div>');
+      + '<p class="note" style="text-align:center">Saving keeps your workout history with us so it can follow you. <a href="'+PRIVACY_URL+'" target="_blank" rel="noopener" style="color:var(--gold)">Privacy</a> · <a href="'+HEALTH_URL+'" target="_blank" rel="noopener" style="color:var(--gold)">Health data</a></p></div>');
     $("ov-back").addEventListener("click", closeOverlay);
     $("a-notnow").addEventListener("click", closeOverlay);
     var go = function(){
