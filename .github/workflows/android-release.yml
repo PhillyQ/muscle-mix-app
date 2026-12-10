@@ -40,10 +40,7 @@ jobs:
       - name: Set the version code from the run number
         run: sed -i "s/versionCode [0-9]*/versionCode ${{ github.run_number }}/" android/app/build.gradle
       - name: Write the signing setup (outside the repo folder)
-        env:
-          KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
         run: |
-          echo "$KS" | base64 -d > "$RUNNER_TEMP/release.jks"
           cat > "$RUNNER_TEMP/sign.gradle" <<'EOF'
           allprojects {
             afterEvaluate { p ->
@@ -63,11 +60,34 @@ jobs:
           EOF
       - name: Build the signed bundle
         env:
-          KEYSTORE_PATH: ${{ runner.temp }}/release.jks
-          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: cd android && ./gradlew bundleRelease --no-daemon -I "$RUNNER_TEMP/sign.gradle"
+          RAW_KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          RAW_KSP: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          RAW_KA: ${{ secrets.ANDROID_KEY_ALIAS }}
+          RAW_KP: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          # Strip stray spaces, quotes and line breaks that sneak in when pasting secrets.
+          clean() { printf '%s' "$1" | tr -d '\r\n' | sed -e 's/^[[:space:]"'"'"']*//' -e 's/[[:space:]"'"'"']*$//'; }
+          KSP="$(clean "$RAW_KSP")"; KP="$(clean "$RAW_KP")"; KA="$(clean "$RAW_KA")"
+          echo "::add-mask::$KSP"; echo "::add-mask::$KP"
+          export KEYSTORE_PATH="$RUNNER_TEMP/release.jks"
+          printf '%s' "$RAW_KS" | tr -d ' \r\n\t' | base64 -d > "$KEYSTORE_PATH"
+          echo "Key file size: $(wc -c < "$KEYSTORE_PATH") bytes"
+          # List only the entry names inside the key file (no passwords, no key material).
+          LIST="$(keytool -list -keystore "$KEYSTORE_PATH" -storepass "$KSP" 2>&1 | grep -i 'PrivateKeyEntry' || true)"
+          if [ -z "$LIST" ]; then
+            echo "Could not open the key file with ANDROID_KEYSTORE_PASSWORD, or it holds no private key."
+            keytool -list -keystore "$KEYSTORE_PATH" -storepass "$KSP" 2>&1 | grep -iv 'fingerprint' | head -5 || true
+            exit 1
+          fi
+          echo "Entries in the key file:"; printf '%s\n' "$LIST" | cut -d, -f1
+          FOUND="$(printf '%s\n' "$LIST" | cut -d, -f1 | grep -ix -- "$KA" | head -1 || true)"
+          if [ -z "$FOUND" ]; then
+            FOUND="$(printf '%s\n' "$LIST" | head -1 | cut -d, -f1)"
+            echo "The alias secret did not match; using the key file's own alias: $FOUND"
+          fi
+          export KEY_ALIAS="$FOUND" KEYSTORE_PASSWORD="$KSP" KEY_PASSWORD="$KP"
+          cd android && ./gradlew bundleRelease --no-daemon -I "$RUNNER_TEMP/sign.gradle"
       - name: Confirm the bundle is signed
         run: jarsigner -verify android/app/build/outputs/bundle/release/app-release.aab | head -3
       - uses: actions/upload-artifact@v4
