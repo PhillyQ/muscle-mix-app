@@ -90,7 +90,9 @@ jobs:
           cd android && ./gradlew bundleRelease --no-daemon -I "$RUNNER_TEMP/sign.gradle"
       - name: Confirm the bundle is signed
         run: jarsigner -verify android/app/build/outputs/bundle/release/app-release.aab | head -3
-      - uses: actions/upload-artifact@v4
+      - name: Name the bundle file
+        run: cp android/app/build/outputs/bundle/release/app-release.aab "android/app/build/outputs/bundle/release/muscle-mix-${{ github.run_number }}.aab"
+      - uses: actions/upload-artifact@v7
         with:
-          name: muscle-mix-android-release-bundle
-          path: store/android/app/build/outputs/bundle/release/*.aab
+          path: store/android/app/build/outputs/bundle/release/muscle-mix-${{ github.run_number }}.aab
+          archive: false
