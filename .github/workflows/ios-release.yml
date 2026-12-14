@@ -1,0 +1,170 @@
+name: iPhone TestFlight build
+# Builds a signed iPhone app and uploads it to App Store Connect (TestFlight).
+# Uploading is NOT submitting for App Store review. Review is a separate, manual step.
+# Signing material lives ONLY in GitHub Actions secrets:
+#   IOS_DIST_P12_BASE64, IOS_DIST_P12_PASSWORD  (Apple Distribution certificate + private key)
+#   ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8        (App Store Connect API key, App Manager role)
+# Never commit a certificate, key, password or .p8 file to this public repository.
+on:
+  workflow_dispatch:
+jobs:
+  testflight:
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: store
+    env:
+      BUNDLE_ID: fit.musclemix.app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Check signing secrets exist
+        env:
+          A: ${{ secrets.IOS_DIST_P12_BASE64 }}
+          B: ${{ secrets.IOS_DIST_P12_PASSWORD }}
+          C: ${{ secrets.ASC_KEY_ID }}
+          D: ${{ secrets.ASC_ISSUER_ID }}
+          E: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          missing=0
+          for v in A B C D E; do [ -z "${!v}" ] && missing=1; done
+          if [ $missing = 1 ]; then echo "Missing one of the five iPhone signing secrets."; exit 1; fi
+
+      - name: Use the newest Xcode on the machine
+        run: |
+          ls -d /Applications/Xcode*.app || true
+          X="$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)"
+          if [ -n "$X" ]; then sudo xcode-select -s "$X"; else echo "::warning::No Xcode 26 found; App Store Connect may refuse older SDKs."; fi
+          xcodebuild -version
+
+      - run: npm ci
+      - name: Copy the app into the shell
+        run: |
+          mkdir -p www
+          cp ../index.html ../manifest.webmanifest ../*.png www/
+      - run: npx cap add ios
+      - run: npx cap sync ios
+
+      - name: App icon and export setting
+        run: |
+          ICONDIR=ios/App/App/Assets.xcassets/AppIcon.appiconset
+          cat "$ICONDIR/Contents.json"
+          for f in "$ICONDIR"/*.png; do
+            W=$(sips -g pixelWidth "$f" | awk '/pixelWidth/{print $2}')
+            sips -s format png -z "$W" "$W" ../muscle-mix-icon-512.png --out "$f" >/dev/null
+            echo "icon $f -> ${W}px"
+          done
+          /usr/libexec/PlistBuddy -c "Delete :ITSAppUsesNonExemptEncryption" ios/App/App/Info.plist 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c "Add :ITSAppUsesNonExemptEncryption bool false" ios/App/App/Info.plist
+
+      - name: Install the signing certificate (temporary keychain)
+        env:
+          P12: ${{ secrets.IOS_DIST_P12_BASE64 }}
+          RAW_P12PW: ${{ secrets.IOS_DIST_P12_PASSWORD }}
+        run: |
+          set -euo pipefail
+          P12PW="$(printf '%s' "$RAW_P12PW" | tr -d '\r\n' | sed -e 's/^[[:space:]"'"'"']*//' -e 's/[[:space:]"'"'"']*$//')"
+          echo "::add-mask::$P12PW"
+          KEYCHAIN="$RUNNER_TEMP/build.keychain-db"; KCPW="$(uuidgen)"
+          printf '%s' "$P12" | tr -d ' \r\n\t' | base64 --decode > "$RUNNER_TEMP/dist.p12"
+          security create-keychain -p "$KCPW" "$KEYCHAIN"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN"
+          security unlock-keychain -p "$KCPW" "$KEYCHAIN"
+          security import "$RUNNER_TEMP/dist.p12" -P "$P12PW" -A -t cert -f pkcs12 -k "$KEYCHAIN"
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$KCPW" "$KEYCHAIN" >/dev/null
+          security list-keychains -d user -s "$KEYCHAIN" $(security list-keychains -d user | tr -d '"')
+          security find-identity -v -p codesigning "$KEYCHAIN"
+          rm -f "$RUNNER_TEMP/dist.p12"
+          echo "KEYCHAIN=$KEYCHAIN" >> "$GITHUB_ENV"
+
+      - name: Write the App Store Connect key (outside the repo folder)
+        env:
+          KID: ${{ secrets.ASC_KEY_ID }}
+          ISS: ${{ secrets.ASC_ISSUER_ID }}
+          P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          set -euo pipefail
+          KID="$(printf '%s' "$KID" | tr -d ' \r\n\t\"')"; ISS="$(printf '%s' "$ISS" | tr -d ' \r\n\t\"')"
+          mkdir -p ~/.appstoreconnect/private_keys
+          KEYFILE=~/.appstoreconnect/private_keys/AuthKey_$KID.p8
+          printf '%s\n' "$P8" | tr -d '\r' > "$KEYFILE"; chmod 600 "$KEYFILE"
+          grep -q "BEGIN PRIVATE KEY" "$KEYFILE" || { echo "ASC_KEY_P8 should be the whole .p8 file, including the BEGIN and END lines."; exit 1; }
+          printf '{"key_id":"%s","issuer_id":"%s","key_filepath":"%s","in_house":false}\n' "$KID" "$ISS" "$KEYFILE" > "$RUNNER_TEMP/asc.json"
+          echo "ASC_KID=$KID" >> "$GITHUB_ENV"; echo "ASC_ISS=$ISS" >> "$GITHUB_ENV"
+
+      - name: Get the App Store provisioning profile
+        run: |
+          set -euo pipefail
+          command -v fastlane >/dev/null || brew install fastlane
+          fastlane run get_provisioning_profile api_key_path:"$RUNNER_TEMP/asc.json" app_identifier:"$BUNDLE_ID" \
+            output_path:"$RUNNER_TEMP" filename:"appstore.mobileprovision" skip_install:true force:false
+          security cms -D -i "$RUNNER_TEMP/appstore.mobileprovision" > "$RUNNER_TEMP/profile.plist"
+          UUID=$(/usr/libexec/PlistBuddy -c 'Print :UUID' "$RUNNER_TEMP/profile.plist")
+          TEAM=$(/usr/libexec/PlistBuddy -c 'Print :TeamIdentifier:0' "$RUNNER_TEMP/profile.plist")
+          for d in "$HOME/Library/MobileDevice/Provisioning Profiles" "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"; do
+            mkdir -p "$d"; cp "$RUNNER_TEMP/appstore.mobileprovision" "$d/$UUID.mobileprovision"
+          done
+          echo "Profile $UUID for team $TEAM"
+          echo "PROFILE_UUID=$UUID" >> "$GITHUB_ENV"; echo "TEAM_ID=$TEAM" >> "$GITHUB_ENV"
+
+      - name: Set signing and version on the app target only
+        working-directory: store/ios/App
+        run: |
+          set -euo pipefail
+          gem list -i xcodeproj >/dev/null || sudo gem install xcodeproj --no-document
+          ruby -r xcodeproj -e '
+            p = Xcodeproj::Project.open("App.xcodeproj")
+            t = p.targets.find { |x| x.name == "App" } or abort("no App target")
+            t.build_configurations.each do |c|
+              s = c.build_settings
+              s["CODE_SIGN_STYLE"] = "Manual"
+              s["DEVELOPMENT_TEAM"] = ENV["TEAM_ID"]
+              s["CODE_SIGN_IDENTITY"] = "Apple Distribution"
+              s["CODE_SIGN_IDENTITY[sdk=iphoneos*]"] = "Apple Distribution"
+              s["PROVISIONING_PROFILE_SPECIFIER"] = ENV["PROFILE_UUID"]
+              s["PRODUCT_BUNDLE_IDENTIFIER"] = ENV["BUNDLE_ID"]
+              s["MARKETING_VERSION"] = "1.0"
+              s["CURRENT_PROJECT_VERSION"] = ENV["GITHUB_RUN_NUMBER"]
+            end
+            p.save'
+
+      - name: Archive
+        working-directory: store/ios/App
+        run: |
+          set -o pipefail
+          xcodebuild -project App.xcodeproj -scheme App -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            OTHER_CODE_SIGN_FLAGS="--keychain $KEYCHAIN" archive | tail -60
+
+      - name: Export the signed app
+        run: |
+          set -o pipefail
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>teamID</key><string>$TEAM_ID</string>
+            <key>signingStyle</key><string>manual</string>
+            <key>signingCertificate</key><string>Apple Distribution</string>
+            <key>provisioningProfiles</key><dict><key>$BUNDLE_ID</key><string>$PROFILE_UUID</string></dict>
+            <key>uploadSymbols</key><true/>
+            <key>destination</key><string>export</string>
+          </dict></plist>
+          EOF
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            -exportPath "$RUNNER_TEMP/out" -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" | tail -30
+          ls -la "$RUNNER_TEMP/out"
+
+      - name: Upload to TestFlight (not a review submission)
+        run: |
+          IPA="$(ls "$RUNNER_TEMP"/out/*.ipa | head -1)"
+          xcrun altool --upload-app -f "$IPA" -t ios --apiKey "$ASC_KID" --apiIssuer "$ASC_ISS" --output-format normal
+          echo "Uploaded build ${GITHUB_RUN_NUMBER} (version 1.0). It shows in TestFlight after Apple finishes processing, usually 5 to 30 minutes."
+
+      - name: Clean up the keychain
+        if: always()
+        run: security delete-keychain "$KEYCHAIN" 2>/dev/null || true
