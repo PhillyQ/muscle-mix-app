@@ -6,7 +6,7 @@
 <title>Muscle Mix</title>
 <link rel="apple-touch-icon" href="muscle-mix-icon-180.png">
 <meta name="apple-mobile-web-app-title" content="Muscle Mix">
-<meta name="mm-version" content="2026-12-13-1">
+<meta name="mm-version" content="2026-12-14-1">
 <link rel="manifest" href="manifest.webmanifest">
 <style>
 :root{--bg:#1C1B17;--panel:#26251f;--line:#3a382f;--gold:#DB9928;--gold-d:rgba(219,153,40,.55);--text:#FAF7F0;--mute:#CDC7B8}
@@ -302,15 +302,23 @@ details.hday[open] summary{margin-bottom:4px}
   var QUESTION_FORM_ID = "KpVGlA";
   // Anonymous usage counter (GoatCounter: no cookies, no personal data). Off while the code is empty.
   var COUNTER_CODE = "musclemix";
+  /* Team devices (Phillip, Mitchell) are left out of the counter. Turn on: open the app with ?team=1, or tap the logo 7 times (needed for the iPhone home-screen app, which has its own storage). ?team=0 or 7 more taps turns it back off. */
+  var TEAM_KEY = "mm_team", TEAM_MSG = "";
+  try{
+    var tq = (location.search.match(/[?&]team=([01])/)||[])[1];
+    if(tq === "1"){ localStorage.setItem(TEAM_KEY,"1"); TEAM_MSG = "Team device: not counted."; }
+    if(tq === "0"){ localStorage.removeItem(TEAM_KEY); TEAM_MSG = "This device is counted again."; }
+  }catch(err){}
+  var TEAM = false; try{ TEAM = localStorage.getItem(TEAM_KEY) === "1"; }catch(err){}
   (function(){
-    if(!COUNTER_CODE || location.protocol==="file:") return;
+    if(!COUNTER_CODE || TEAM || location.protocol==="file:") return;
     var sc = document.createElement("script");
     sc.async = true; sc.src = "https://gc.zgo.at/count.js";
     sc.setAttribute("data-goatcounter", "https://"+COUNTER_CODE+".goatcounter.com/count");
     document.head.appendChild(sc);
   })();
   function track(name){
-    try{ if(COUNTER_CODE && window.goatcounter && window.goatcounter.count) window.goatcounter.count({path:name, title:name, event:true}); }catch(err){}
+    try{ if(!TEAM && COUNTER_CODE && window.goatcounter && window.goatcounter.count) window.goatcounter.count({path:name, title:name, event:true}); }catch(err){}
   }
   var HS_KEY = "mm_homescreen_seen";
   /* True only inside the App Store / Google Play app. Everything that checks it does nothing on the website. */
@@ -859,6 +867,19 @@ details.hday[open] summary{margin-bottom:4px}
     else if(hiddenAt && Date.now() - hiddenAt > AWAY_MS){ hiddenAt = 0; freshStart(); }
   });
   var toastTimer;
+  (function(){
+    var taps = 0, tapTimer;
+    document.addEventListener("click", function(e){
+      if(!e.target.closest || !e.target.closest("header.top h1")) return;
+      taps++; clearTimeout(tapTimer); tapTimer = setTimeout(function(){ taps = 0; }, 3000);
+      if(taps < 7) return; taps = 0;
+      try{
+        if(localStorage.getItem(TEAM_KEY) === "1"){ localStorage.removeItem(TEAM_KEY); toast("This device is counted again."); }
+        else { localStorage.setItem(TEAM_KEY,"1"); toast("Team device: not counted."); }
+      }catch(err){}
+    });
+    if(TEAM_MSG) setTimeout(function(){ toast(TEAM_MSG); }, 600);
+  })();
   function toast(msg){ var t=$("toast"); t.textContent=msg; t.classList.add("on"); clearTimeout(toastTimer); toastTimer=setTimeout(function(){t.classList.remove("on");},1800); }
 
   document.addEventListener("click", function(e){
