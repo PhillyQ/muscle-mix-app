@@ -6,7 +6,7 @@
 <title>Muscle Mix</title>
 <link rel="apple-touch-icon" href="muscle-mix-icon-180.png">
 <meta name="apple-mobile-web-app-title" content="Muscle Mix">
-<meta name="mm-version" content="2026-12-14-1">
+<meta name="mm-version" content="2026-12-14-2">
 <link rel="manifest" href="manifest.webmanifest">
 <style>
 :root{--bg:#1C1B17;--panel:#26251f;--line:#3a382f;--gold:#DB9928;--gold-d:rgba(219,153,40,.55);--text:#FAF7F0;--mute:#CDC7B8}
@@ -1164,7 +1164,7 @@ function stepsHtml(){
   // ---- Accounts (optional). Saving her workouts to an account so they follow her to a new phone.
   // Starting a workout never needs an email. The offer shows once, after her first "I did this workout".
   var SB_URL = "https://xwudxwtyltvfyvatoogs.supabase.co", SB_KEY = "sb_publishable_4ZwrFn2nl8FCHulrsiF7cg_D4RcDW3z";
-  var AUTH_KEY = "mm_auth_v1", OFFER_KEY = "mm_save_offer_seen", PRIVACY_URL = "https://musclemix.fit/policies/privacy-policy"; var HEALTH_URL = "https://app.musclemix.fit/health-data.html";
+  var AUTH_KEY = "mm_auth_v1", OFFER_KEY = "mm_save_offer_seen", PRIVACY_URL = "https://app.musclemix.fit/privacy.html"; var HEALTH_URL = "https://app.musclemix.fit/health-data.html";
   var auth = (function(){ var a = null; try{ a = JSON.parse(localStorage.getItem(AUTH_KEY)); }catch(err){ a = null; } return (a && a.at && a.rt && a.uid) ? a : null; })();
   function keepAuth(){ try{ if(auth) localStorage.setItem(AUTH_KEY, JSON.stringify(auth)); else localStorage.removeItem(AUTH_KEY); }catch(err){} }
   function sb(path, method, body, token, extra){
