@@ -7,6 +7,8 @@ name: iPhone TestFlight build
 # Never commit a certificate, key, password or .p8 file to this public repository.
 on:
   workflow_dispatch:
+  push:
+    paths: ['.github/ios-release-trigger']
 jobs:
   testflight:
     runs-on: macos-latest
