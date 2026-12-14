@@ -98,7 +98,8 @@ jobs:
           { echo "-----BEGIN PRIVATE KEY-----"; printf '%s' "$BODY" | fold -w 64; echo; echo "-----END PRIVATE KEY-----"; } > "$KEYFILE"; chmod 600 "$KEYFILE"
           openssl pkey -in "$KEYFILE" -noout 2>/dev/null || { echo "ASC_KEY_P8 is not a readable private key. Paste the AuthKey .p8 file contents again, straight from the file."; exit 1; }
           echo "App Store Connect key reads correctly."
-          printf '{"key_id":"%s","issuer_id":"%s","key_filepath":"%s","in_house":false}\n' "$KID" "$ISS" "$KEYFILE" > "$RUNNER_TEMP/asc.json"
+          python3 -c 'import json,sys; print(json.dumps({"key_id":sys.argv[1],"issuer_id":sys.argv[2],"key":open(sys.argv[3]).read(),"key_filepath":sys.argv[3],"in_house":False}))' "$KID" "$ISS" "$KEYFILE" > "$RUNNER_TEMP/asc.json"
+          chmod 600 "$RUNNER_TEMP/asc.json"
           echo "ASC_KID=$KID" >> "$GITHUB_ENV"; echo "ASC_ISS=$ISS" >> "$GITHUB_ENV"
 
       - name: Get the App Store provisioning profile
