@@ -6,7 +6,7 @@
 <title>Muscle Mix</title>
 <link rel="apple-touch-icon" href="muscle-mix-icon-180.png">
 <meta name="apple-mobile-web-app-title" content="Muscle Mix">
-<meta name="mm-version" content="2026-12-07-2">
+<meta name="mm-version" content="2026-12-13-1">
 <link rel="manifest" href="manifest.webmanifest">
 <style>
 :root{--bg:#1C1B17;--panel:#26251f;--line:#3a382f;--gold:#DB9928;--gold-d:rgba(219,153,40,.55);--text:#FAF7F0;--mute:#CDC7B8}
@@ -921,24 +921,64 @@ details.hday[open] summary{margin-bottom:4px}
     if(/Android/.test(ua)) return "android";
     return "other";
   }
-  function stepsHtml(){
+  var deferredInstall = null, installDone = false;
+
+function stepsHtml(){
+
     var ios = '<h4>iPhone</h4><ol class="steps">'
+
       + '<li>Open this page in Safari.</li>'
-      + '<li>Tap the Share button. It is the square with an arrow pointing up, at the bottom of the screen.</li>'
-      + '<li>Scroll down and tap Add to Home Screen.</li>'
-      + '<li>Tap Add, in the top right corner.</li></ol>';
+
+      + '<li>Tap Share, the square with an arrow pointing up.</li>'
+
+      + '<li>Tap Add to Home Screen, then Add.</li></ol>';
+
     var and = '<h4>Android</h4><ol class="steps">'
-      + '<li>Open this page in Chrome.</li>'
-      + '<li>Tap the three dots in the top right corner.</li>'
-      + '<li>Tap Add to Home screen, or Install app.</li>'
-      + '<li>Tap Add, or Install.</li></ol>';
+
+      + '<li>Tap the three dots. If you see Open in Chrome, tap it first, then tap the three dots again.</li>'
+
+      + '<li>Tap Install app, or Add to Home screen.</li></ol>';
+
     var p = platform();
+
     return p==="ios" ? ios : (p==="android" ? and : ios+and);
+
   }
-  function hsBlock(){
-    return '<div class="hs"><img class="hs-icon" src="muscle-mix-icon-180.png" alt="">'
-      + '<p>Then you can open the app with one tap, like any other app on your phone.</p>'+stepsHtml()+'</div>';
+
+  function hsInner(){
+
+    var top = '<img class="hs-icon" src="muscle-mix-icon-180.png" alt="">';
+
+    if(installDone) return top + '<p>Done. Look for Muscle Mix on your home screen.</p>';
+
+    var intro = '<p>Open the app with one tap, like any other app.</p>';
+
+    if(deferredInstall) return top + intro + '<button class="link solid hs-install" type="button">Install</button>';
+
+    return top + intro + stepsHtml();
+
   }
+
+  function hsBlock(){ return '<div class="hs">'+hsInner()+'</div>'; }
+
+  function refreshHs(){ var els = document.querySelectorAll(".hs"); for(var i=0;i<els.length;i++) els[i].innerHTML = hsInner(); }
+
+  window.addEventListener("beforeinstallprompt", function(e){ e.preventDefault(); deferredInstall = e; refreshHs(); });
+
+  window.addEventListener("appinstalled", function(){ deferredInstall = null; installDone = true; refreshHs(); });
+
+  document.addEventListener("click", function(ev){
+
+    var b = ev.target && ev.target.closest ? ev.target.closest(".hs-install") : null;
+
+    if(!b || !deferredInstall) return;
+
+    var d = deferredInstall; deferredInstall = null;
+
+    try{ d.prompt(); d.userChoice.then(function(r){ if(r && r.outcome==="accepted") installDone = true; refreshHs(); }); }catch(err){ refreshHs(); }
+
+  });
+
   function openOverlay(html){ var o=$("overlay"); if(!o.classList.contains("on")) pushLayer(); o.innerHTML=html; o.classList.add("on"); o.scrollTop=0; }
   function closeOverlay(){ var o=$("overlay"); if(o.classList.contains("on")) popLayer(); o.classList.remove("on"); o.innerHTML=""; }
   function showHomeScreen(){
