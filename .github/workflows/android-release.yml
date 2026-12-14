@@ -5,6 +5,8 @@ name: Android release bundle
 # Never commit a keystore, a password or a key to this public repository.
 on:
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   release:
     runs-on: ubuntu-latest
@@ -121,3 +123,16 @@ jobs:
         with:
           path: store/android/app/build/outputs/bundle/release/muscle-mix-${{ github.run_number }}.aab
           archive: false
+
+      - name: Also keep the bundle on the play-uploads branch (so it can be fetched with git)
+        working-directory: .
+        run: |
+          set -e
+          AAB="store/android/app/build/outputs/bundle/release/muscle-mix-${{ github.run_number }}.aab"
+          mkdir -p /tmp/pu && cp "$AAB" /tmp/pu/
+          cd /tmp/pu
+          git init -q -b play-uploads
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add . && git commit -qm "Android bundle ${{ github.run_number }}"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" play-uploads
