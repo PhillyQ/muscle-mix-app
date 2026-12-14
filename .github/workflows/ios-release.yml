@@ -127,6 +127,8 @@ jobs:
             t = p.targets.find { |x| x.name == "App" } or abort("no App target")
             t.build_configurations.each do |c|
               s = c.build_settings
+              puts "device family before: #{s["TARGETED_DEVICE_FAMILY"].inspect}"
+              s["TARGETED_DEVICE_FAMILY"] = "1"
               s["CODE_SIGN_STYLE"] = "Manual"
               s["DEVELOPMENT_TEAM"] = ENV["TEAM_ID"]
               s["CODE_SIGN_IDENTITY"] = "Apple Distribution"
