@@ -6,7 +6,7 @@
 <title>Muscle Mix</title>
 <link rel="apple-touch-icon" href="muscle-mix-icon-180.png">
 <meta name="apple-mobile-web-app-title" content="Muscle Mix">
-<meta name="mm-version" content="2026-12-15-1">
+<meta name="mm-version" content="2026-12-15-2">
 <link rel="manifest" href="manifest.webmanifest">
 <style>
 :root{--bg:#1C1B17;--panel:#26251f;--line:#3a382f;--gold:#DB9928;--gold-d:rgba(219,153,40,.55);--text:#FAF7F0;--mute:#CDC7B8}
@@ -61,6 +61,8 @@ p{font-size:18px;line-height:1.45;margin:0 0 12px}
 .swchip .ourpick{font-size:12px;color:var(--mute);margin-left:4px}
 .swmore{border:1px solid var(--line);color:var(--text)}
 .swextra{display:none;margin-top:8px}
+.todaynote{font-size:15px;color:var(--mute);margin:10px 0 4px;line-height:1.45}
+.todaynote .asklink{display:inline;padding:0;min-height:0;font-size:15px}
 .swextra.on{display:block}
 
 .swappanel{display:none;margin:0 0 16px;padding:0 0 4px 12px;border-left:3px solid var(--gold-d)}
@@ -526,7 +528,19 @@ details.hday[open] summary{margin-bottom:4px}
     return ok ? w : DEFAULT_WORKOUT.slice();
   }
   function saveWorkout(){ try{ localStorage.setItem("mm_workout_v1", JSON.stringify(state.workout)); }catch(err){} syncSoon(); remindSync(); }
-  function setWorkoutMove(i, id){ state.workout[i] = id; saveWorkout(); renderWorkouts(); track("swap-"+id); }
+  function setWorkoutMove(i, id){ state.workout[i] = id; saveWorkout(); clearToday(i); renderWorkouts(); track("swap-"+id); }
+  /* A switch from a move page lasts for today only; next time her usual machine comes back. Kept on the phone. */
+  function loadToday(){ var t=null; try{ t=JSON.parse(localStorage.getItem("mm_today_v1")); }catch(err){} return (t && typeof t.d==="string" && Array.isArray(t.w)) ? t : {d:"", w:[]}; }
+  function saveToday(){ try{ localStorage.setItem("mm_today_v1", JSON.stringify(state.today)); }catch(err){} }
+  function curWorkout(){
+    var t = state.today, live = t.d === dayKey(new Date());
+    return state.workout.map(function(id,i){ var x = live ? t.w[i] : null; return (x && MOVES[x] && x!==id && state.workout.indexOf(x)<0) ? x : id; });
+  }
+  function setToday(i, id){
+    if(state.today.d !== dayKey(new Date())) state.today = {d:dayKey(new Date()), w:[]};
+    state.today.w[i] = (id === state.workout[i]) ? null : id; saveToday(); renderWorkouts();
+  }
+  function clearToday(i){ if(state.today && state.today.w) { state.today.w[i] = null; saveToday(); } }
   function slotOf(id){ for(var i=0;i<SLOTS.length;i++){ if(SLOTS[i].indexOf(id)>=0) return i; } return -1; }
   function sameAsDefault(){ for(var i=0;i<DEFAULT_WORKOUT.length;i++){ if(state.workout[i]!==DEFAULT_WORKOUT[i]) return false; } return true; }
   // Added moves (Move 4 and on). Saved on her phone only, beside the three core moves.
@@ -542,6 +556,7 @@ details.hday[open] summary{margin-bottom:4px}
   function addExtra(id){ if(!MOVES[id] || inWorkout(id)) return false; state.extras.push(id); saveExtras(); renderWorkouts(); track("add-"+id); return true; }
   function removeExtra(id){ var k = state.extras.indexOf(id); if(k<0) return false; state.extras.splice(k,1); saveExtras(); renderWorkouts(); return true; }
   state.extras = loadExtras();
+  state.today = loadToday();
   // Workout log. One entry per day she taps "I did this workout". Saved on her phone only.
   function dayKey(d){ return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2); }
   function loadLog(){
@@ -590,7 +605,7 @@ details.hday[open] summary{margin-bottom:4px}
   function toggleDone(){
     var k = dayKey(new Date());
     if(doneToday()){ state.log = state.log.filter(function(e){ return e.d!==k; }); track("undo-done"); }
-    else { var ids = state.workout.concat(state.extras); state.log.push({d:k, m:ids, w:snapshotWeights(ids)}); track("done"); var justDone = true; }
+    else { var ids = curWorkout().concat(state.extras); state.log.push({d:k, m:ids, w:snapshotWeights(ids)}); track("done"); var justDone = true; }
     saveLog(); remindSync(); renderWorkouts();
     if(justDone) maybeOfferSave();
   }
@@ -622,9 +637,10 @@ details.hday[open] summary{margin-bottom:4px}
     var h = '<h2>Your starting workout</h2>';
     h += '<p>This is where we recommend you start. Tap a move to see how to do it, or to switch it for another.</p>';
     h += '<div class="rule"><p class="rx">3 sets of 8 to 12 reps</p><p>Twice a week.</p><p>Make your sets hard.</p><button class="asklink" data-hard="1">What is a hard set?</button></div>';
-    state.workout.forEach(function(id,i){
+    var cw = curWorkout();
+    cw.forEach(function(id,i){
       var m = MOVES[id];
-      var free = function(x){ return x!==id && state.extras.indexOf(x)<0 && state.workout.indexOf(x)<0; };
+      var free = function(x){ return x!==id && state.extras.indexOf(x)<0 && cw.indexOf(x)<0; };
       var opts = SLOTS[i].filter(free);
       var others = Object.keys(MOVES).filter(function(x){ return MOVES[x].set==="gym" && SLOTS[i].indexOf(x)<0 && free(x); });
       var hasSwap = (opts.length + others.length)>0;
@@ -799,7 +815,7 @@ details.hday[open] summary{margin-bottom:4px}
   }
   // The quick add button beside the move's name, at the top of its page.
   function moveQuick(id){
-    if(state.workout.indexOf(id)>=0) return '<span class="inbadge">In your workout</span>';
+    if(curWorkout().indexOf(id)>=0) return '<span class="inbadge">'+(state.workout.indexOf(id)<0 ? 'For today' : 'In your workout')+'</span>';
     if(state.extras.indexOf(id)>=0) return '<button class="addbtn on" data-remove="'+id+'" data-stay="1" aria-label="Remove '+esc(MOVES[id].name)+' from my workout">Added &#10003;</button>';
     return '<button class="addbtn" data-addone="'+id+'" aria-label="Add '+esc(MOVES[id].name)+' to my workout">+ Add</button>';
   }
@@ -810,21 +826,18 @@ details.hday[open] summary{margin-bottom:4px}
   }
   /* On a move in her workout: the other machines she can do in that spot instead. Our pick always comes first. */
   function switchBox(id){
-    var i = state.workout.indexOf(id); if(i<0) return '';
-    var free = function(x){ return x!==id && MOVES[x] && state.workout.indexOf(x)<0 && state.extras.indexOf(x)<0; };
-    var pick = DEFAULT_WORKOUT[i], first = [], more = [], rest = [];
-    if(pick!==id && free(pick)) first.push(pick);
-    SLOTS[i].forEach(function(x){ if(x!==pick && free(x)) first.push(x); });
+    var cw = curWorkout(), i = cw.indexOf(id); if(i<0) return '';
+    var free = function(x){ return x!==id && MOVES[x] && cw.indexOf(x)<0 && state.extras.indexOf(x)<0; };
+    var usual = state.workout[i], first = [], more = [];
+    if(usual!==id) first.push(usual);
+    SLOTS[i].forEach(function(x){ if(x!==usual && free(x)) first.push(x); });
     SLOT_MORE[i].forEach(function(x){ if(free(x) && first.indexOf(x)<0) more.push(x); });
-    Object.keys(MOVES).forEach(function(x){ if(MOVES[x].set==="gym" && free(x) && first.indexOf(x)<0 && more.indexOf(x)<0 && SLOTS.every(function(sl){ return sl.indexOf(x)<0 || sl===SLOTS[i]; })) rest.push(x); });
-    if(!first.length && !more.length && !rest.length) return '';
-    var b = function(x){ return '<button class="swchip" data-switch="'+x+'" data-slot="'+i+'">'+esc(MOVES[x].name)+(x===pick?' <span class="ourpick">our pick</span>':'')+'</button>'; };
-    var h = '<div class="switchbox"><div class="swlab">Machine taken? Switch to:</div><div class="swrow">'+first.map(b).join('');
-    if(more.length || rest.length){
-      h += '<button class="swchip swmore" data-swmore="1">More &rsaquo;</button></div><div class="swextra" id="sw-extra">';
-      if(more.length) h += '<div class="swrow">'+more.map(b).join('')+'</div>';
-      if(rest.length) h += '<div class="swlab">Other machines</div><div class="swrow">'+rest.map(b).join('')+'</div>';
-    }
+    var h = '';
+    if(usual!==id) h += '<div class="todaynote">Just for today. Next time we\'ll bring back '+esc(MOVES[usual].name)+'. <button class="asklink" data-keep="'+id+'" data-slot="'+i+'">Keep '+esc(MOVES[id].name)+' every time</button></div>';
+    if(!first.length && !more.length) return h;
+    var b = function(x){ var tag = x===DEFAULT_WORKOUT[i] ? 'our pick' : (x===usual ? 'your usual' : ''); return '<button class="swchip" data-switch="'+x+'" data-slot="'+i+'">'+esc(MOVES[x].name)+(tag?' <span class="ourpick">'+tag+'</span>':'')+'</button>'; };
+    h += '<div class="switchbox"><div class="swlab">Machine taken? Switch to:</div><div class="swrow">'+first.map(b).join('');
+    if(more.length) h += '<button class="swchip swmore" data-swmore="1">More &rsaquo;</button></div><div class="swextra" id="sw-extra"><div class="swrow">'+more.map(b).join('')+'</div>';
     return h + '</div></div>';
   }
   function openMove(id, from){
@@ -835,7 +848,7 @@ details.hday[open] summary{margin-bottom:4px}
     state.openFrom = from;
     var t = TARGETS[id], h = '';
     h += '<button class="back" id="back-btn">&lsaquo; Back to '+(from==="workouts"?"workout":(from==="muscles"?"muscles":"library"))+'</button>'
-      + (state.workout.indexOf(id)>=0 ? '<div class="lab slotlab">'+SLOT_NAMES[state.workout.indexOf(id)]+'</div>' : '')
+      + (curWorkout().indexOf(id)>=0 ? '<div class="lab slotlab">'+SLOT_NAMES[curWorkout().indexOf(id)]+'</div>' : '')
       + '<div class="mhead"><h2>'+esc(m.name)+'</h2><span id="move-quick">'+moveQuick(id)+'</span></div>'
       + switchBox(id)
       + (m.url ? (navigator.onLine === false ? '<div class="yt"><div class="ytbox off"><div class="ytoff">You\'re offline. Connect to the internet to watch this video. The tips below still work.</div></div></div>' : '<div class="yt"><div class="ytbox"><iframe src="'+(NATIVE ? 'https://app.musclemix.fit/player.html?v='+m.url : 'https://www.youtube.com/embed/'+m.url+'?rel=0&playsinline=1')+'" title="'+esc(m.name)+' video" allow="accelerometer; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div><a class="ytlink" href="https://www.youtube.com/shorts/'+m.url+'" target="_blank" rel="noopener">Watch on YouTube</a></div>') : '')
@@ -863,10 +876,16 @@ details.hday[open] summary{margin-bottom:4px}
     Array.prototype.forEach.call($("move").querySelectorAll("[data-switch]"), function(el){
       el.addEventListener("click", function(){
         var nx = el.getAttribute("data-switch"), sl = parseInt(el.getAttribute("data-slot"),10);
-        setWorkoutMove(sl, nx); track("switch-from-move");
-        toast(MOVES[nx].name+" is in your workout now");
+        setToday(sl, nx); track("switch-from-move");
+        toast(nx===state.workout[sl] ? MOVES[nx].name+" is back in your workout" : MOVES[nx].name+" for today");
         openMove(nx, state.openFrom || "workouts");
       });
+    });
+    var kp = $("move").querySelector("[data-keep]");
+    if(kp) kp.addEventListener("click", function(){
+      var kid = kp.getAttribute("data-keep"), ks = parseInt(kp.getAttribute("data-slot"),10);
+      setWorkoutMove(ks, kid); track("keep-"+kid); toast(MOVES[kid].name+" is your usual now");
+      openMove(kid, state.openFrom || "workouts");
     });
     var mb = $("move").querySelector("[data-swmore]");
     if(mb) mb.addEventListener("click", function(){ $("sw-extra").classList.add("on"); mb.remove(); });
