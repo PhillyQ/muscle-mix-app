@@ -6,7 +6,7 @@
 <title>Muscle Mix</title>
 <link rel="apple-touch-icon" href="muscle-mix-icon-180.png">
 <meta name="apple-mobile-web-app-title" content="Muscle Mix">
-<meta name="mm-version" content="2026-12-15-4">
+<meta name="mm-version" content="2026-12-15-5">
 <link rel="manifest" href="manifest.webmanifest">
 <style>
 :root{--bg:#1C1B17;--panel:#26251f;--line:#3a382f;--gold:#DB9928;--gold-d:rgba(219,153,40,.55);--text:#FAF7F0;--mute:#CDC7B8}
@@ -332,7 +332,7 @@ details.hday[open] summary{margin-bottom:4px}
 (function(){
   // Question box switch. Leave empty and the question card and link are hidden.
   var QUESTION_FORM_ID = "KpVGlA";  // Tally fallback, used until the questions table is live.
-  var QUESTIONS_LIVE = false;      // true once public.questions exists in Supabase: then the in-app form is used.
+  var QUESTIONS_LIVE = true;       // true once public.questions exists in Supabase: then the in-app form is used.
   // Anonymous usage counter (GoatCounter: no cookies, no personal data). Off while the code is empty.
   var COUNTER_CODE = "musclemix";
   /* Team devices (Phillip, Mitchell) are left out of the counter. Turn on: open the app with ?team=1, or tap the logo 7 times (needed for the iPhone home-screen app, which has its own storage). ?team=0 or 7 more taps turns it back off. */
