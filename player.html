@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="robots" content="noindex">
+<title>Muscle Mix video</title>
+<style>
+  html,body{margin:0;padding:0;height:100%;background:#000;overflow:hidden}
+  iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+  .msg{color:#ccc;font:16px/1.4 -apple-system,system-ui,sans-serif;padding:20px;text-align:center;position:absolute;top:40%;width:100%;box-sizing:border-box}
+</style>
+</head>
+<body>
+<script>
+  (function(){
+    var id = new URLSearchParams(location.search).get("v") || "";
+    if(!/^[A-Za-z0-9_-]{6,20}$/.test(id)){
+      document.body.innerHTML = '<div class="msg">Video not found.</div>';
+      return;
+    }
+    var f = document.createElement("iframe");
+    f.src = "https://www.youtube.com/embed/" + id + "?rel=0&playsinline=1&origin=" + encodeURIComponent(location.origin);
+    f.title = "Muscle Mix video";
+    f.allow = "accelerometer; encrypted-media; picture-in-picture; fullscreen";
+    f.setAttribute("allowfullscreen", "");
+    f.referrerPolicy = "strict-origin-when-cross-origin";
+    document.body.appendChild(f);
+  })();
+</script>
+</body>
+</html>

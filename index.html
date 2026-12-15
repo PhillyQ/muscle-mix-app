@@ -6,7 +6,7 @@
 <title>Muscle Mix</title>
 <link rel="apple-touch-icon" href="muscle-mix-icon-180.png">
 <meta name="apple-mobile-web-app-title" content="Muscle Mix">
-<meta name="mm-version" content="2026-12-14-2">
+<meta name="mm-version" content="2026-12-14-3">
 <link rel="manifest" href="manifest.webmanifest">
 <style>
 :root{--bg:#1C1B17;--panel:#26251f;--line:#3a382f;--gold:#DB9928;--gold-d:rgba(219,153,40,.55);--text:#FAF7F0;--mute:#CDC7B8}
@@ -810,7 +810,7 @@ details.hday[open] summary{margin-bottom:4px}
     var t = TARGETS[id], h = '';
     h += '<button class="back" id="back-btn">&lsaquo; Back to '+(from==="workouts"?"workout":(from==="muscles"?"muscles":"library"))+'</button>'
       + '<div class="mhead"><h2>'+esc(m.name)+'</h2><span id="move-quick">'+moveQuick(id)+'</span></div>'
-      + (m.url ? (navigator.onLine === false ? '<div class="yt"><div class="ytbox off"><div class="ytoff">You\'re offline. Connect to the internet to watch this video. The tips below still work.</div></div></div>' : '<div class="yt"><div class="ytbox"><iframe src="https://www.youtube.com/embed/'+m.url+'?rel=0&playsinline=1" title="'+esc(m.name)+' video" allow="accelerometer; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div><a class="ytlink" href="https://www.youtube.com/shorts/'+m.url+'" target="_blank" rel="noopener">Watch on YouTube</a></div>') : '')
+      + (m.url ? (navigator.onLine === false ? '<div class="yt"><div class="ytbox off"><div class="ytoff">You\'re offline. Connect to the internet to watch this video. The tips below still work.</div></div></div>' : '<div class="yt"><div class="ytbox"><iframe src="'+(NATIVE ? 'https://app.musclemix.fit/player.html?v='+m.url : 'https://www.youtube.com/embed/'+m.url+'?rel=0&playsinline=1')+'" title="'+esc(m.name)+' video" allow="accelerometer; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div><a class="ytlink" href="https://www.youtube.com/shorts/'+m.url+'" target="_blank" rel="noopener">Watch on YouTube</a></div>') : '')
       + (m.tip ? '<div class="lab">Tip</div><p class="mline">'+esc(m.tip)+'</p>' : '')
       + (m.miss ? '<div class="lab">Common mistake</div><div class="miss"><p class="bad"><span aria-hidden="true">&times;</span>'+esc(m.miss[0])+'</p><p class="good"><span aria-hidden="true">&#10003;</span>'+esc(m.miss[1])+'</p></div>' : '')
       + (m.why ? '<div class="lab">Why it\'s here</div><p class="mline">'+esc(m.why)+'</p>' : '')
