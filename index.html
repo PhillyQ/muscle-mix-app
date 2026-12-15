@@ -6,7 +6,7 @@
 <title>Muscle Mix</title>
 <link rel="apple-touch-icon" href="muscle-mix-icon-180.png">
 <meta name="apple-mobile-web-app-title" content="Muscle Mix">
-<meta name="mm-version" content="2026-12-15-6">
+<meta name="mm-version" content="2026-12-15-7">
 <link rel="manifest" href="manifest.webmanifest">
 <style>
 :root{--bg:#1C1B17;--panel:#26251f;--line:#3a382f;--gold:#DB9928;--gold-d:rgba(219,153,40,.55);--text:#FAF7F0;--mute:#CDC7B8}
@@ -193,6 +193,8 @@ nav button.on{color:var(--gold)}
 .pcard .asklink{display:block;margin:6px 0 0;text-align:left;padding-left:0}
 .qta{display:block;width:100%;min-height:130px;border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--text);font:inherit;font-size:18px;padding:12px 14px;margin:0 0 12px;resize:vertical}
 .pcard .ainput{background:var(--bg)}
+.qtips{display:flex;gap:12px;align-items:flex-start;font-size:17px;line-height:1.35;margin:0 0 14px;cursor:pointer}
+.qtips input{flex:none;width:26px;height:26px;margin:0;accent-color:var(--gold)}
 .wpanel{display:none;margin:0 0 16px;padding:2px 0 4px 12px;border-left:3px solid var(--gold-d)}
 .wpanel.on{display:block}
 .wpanel .wq{font-size:17px;margin:0 0 10px}
@@ -1274,17 +1276,18 @@ function stepsHtml(){
       + '<p>Anything about your workout, a machine, or the app. Phillip or Mitchell will email you back.</p>'
       + '<textarea class="qta" id="q-text" maxlength="2000" placeholder="Your question" aria-label="Your question"></textarea>'
       + '<input class="ainput" id="q-email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="Your email, so we can answer" aria-label="Your email" value="'+esc(em)+'">'
+      + '<label class="qtips"><input type="checkbox" id="q-tips"'+(auth && auth.tips ? ' checked disabled' : '')+'> <span>'+(auth && auth.tips ? 'You already get our weekly tips.' : 'Send me a short training tip each week. Unsubscribe anytime.')+'</span></label>'
       + '<p class="aerr" id="q-err" role="alert"></p>'
       + '<button class="abtn" id="q-send">Send</button>'
-      + '<p class="note" style="text-align:center">We use your email only to answer you. <a href="'+PRIVACY_URL+'" target="_blank" rel="noopener" style="color:var(--gold)">Privacy</a></p></div>');
+      + '<p class="note" style="text-align:center">We use your email to answer you, and for tips only if you tick the box. <a href="'+PRIVACY_URL+'" target="_blank" rel="noopener" style="color:var(--gold)">Privacy</a></p></div>');
     $("ov-back").addEventListener("click", closeOverlay);
     $("q-send").addEventListener("click", function(){
       var txt = $("q-text").value.trim(), mail = $("q-email").value.trim().toLowerCase(), b = $("q-send");
       if(txt.length < 3){ $("q-err").textContent = "Type your question first."; return; }
       if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail)){ $("q-err").textContent = "That email does not look right. Check it and try again."; return; }
       b.disabled = true; b.textContent = "Sending...";
-      sb("/rest/v1/questions", "POST", {email:mail, question:txt.slice(0,2000), app:(NATIVE?"store":"web")}, undefined, {"Prefer":"return=minimal"}).then(function(r){
-        if(r.ok){ track("question"); closeOverlay(); toast("Sent. We'll email you back."); }
+      sb("/rest/v1/questions", "POST", {email:mail, question:txt.slice(0,2000), app:(NATIVE?"store":"web"), tips:!!($("q-tips").checked && !$("q-tips").disabled)}, undefined, {"Prefer":"return=minimal"}).then(function(r){
+        if(r.ok){ var tp = $("q-tips").checked && !$("q-tips").disabled; track(tp ? "question-tips" : "question"); closeOverlay(); toast("Sent. We'll email you back."); }
         else { b.disabled = false; b.textContent = "Send"; $("q-err").textContent = netMsg(r); }
       }).catch(function(){ b.disabled = false; b.textContent = "Send"; $("q-err").textContent = netMsg(null); });
     });
