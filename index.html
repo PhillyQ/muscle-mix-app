@@ -6,7 +6,7 @@
 <title>Muscle Mix</title>
 <link rel="apple-touch-icon" href="muscle-mix-icon-180.png">
 <meta name="apple-mobile-web-app-title" content="Muscle Mix">
-<meta name="mm-version" content="2026-12-15-5">
+<meta name="mm-version" content="2026-12-15-6">
 <link rel="manifest" href="manifest.webmanifest">
 <style>
 :root{--bg:#1C1B17;--panel:#26251f;--line:#3a382f;--gold:#DB9928;--gold-d:rgba(219,153,40,.55);--text:#FAF7F0;--mute:#CDC7B8}
@@ -548,7 +548,7 @@ details.hday[open] summary{margin-bottom:4px}
     return ok ? w : DEFAULT_WORKOUT.slice();
   }
   function saveWorkout(){ try{ localStorage.setItem("mm_workout_v1", JSON.stringify(state.workout)); }catch(err){} syncSoon(); remindSync(); }
-  function setWorkoutMove(i, id){ state.workout[i] = id; saveWorkout(); clearToday(i); renderWorkouts(); track("swap-"+id); }
+  function setWorkoutMove(i, id){ var was = curWorkout()[i]; if(was!==id && isDone(was)) unmarkDone(was); state.workout[i] = id; saveWorkout(); clearToday(i); renderWorkouts(); track("swap-"+id); }
   /* A switch from a move page lasts for today only; next time her usual machine comes back. Kept on the phone. */
   function loadToday(){ var t=null; try{ t=JSON.parse(localStorage.getItem("mm_today_v1")); }catch(err){} return (t && typeof t.d==="string" && Array.isArray(t.w)) ? t : {d:"", w:[]}; }
   function saveToday(){ try{ localStorage.setItem("mm_today_v1", JSON.stringify(state.today)); }catch(err){} }
@@ -557,6 +557,8 @@ details.hday[open] summary{margin-bottom:4px}
     return state.workout.map(function(id,i){ var x = live ? t.w[i] : null; return (x && MOVES[x] && x!==id && state.workout.indexOf(x)<0) ? x : id; });
   }
   function setToday(i, id){
+    /* Switching away from a move she already checked off today: it comes out of today's history, since she did the other one instead. */
+    var was = curWorkout()[i]; if(was!==id && isDone(was)) unmarkDone(was);
     if(state.today.d !== dayKey(new Date())) state.today = {d:dayKey(new Date()), w:[]};
     state.today.w[i] = (id === state.workout[i]) ? null : id; saveToday(); renderWorkouts();
   }
@@ -579,7 +581,7 @@ details.hday[open] summary{margin-bottom:4px}
   function inWorkout(id){ return state.workout.indexOf(id)>=0 || curWorkout().indexOf(id)>=0 || state.extras.indexOf(id)>=0; }
   function addable(){ var cw = curWorkout(); return Object.keys(MOVES).filter(function(id){ return state.workout.indexOf(id)<0 && cw.indexOf(id)<0; }); }
   function addExtra(id){ if(!MOVES[id] || inWorkout(id)) return false; state.extras.push(id); saveExtras(); renderWorkouts(); track("add-"+id); return true; }
-  function removeExtra(id){ var k = state.extras.indexOf(id); if(k<0) return false; state.extras.splice(k,1); saveExtras(); renderWorkouts(); return true; }
+  function removeExtra(id){ var k = state.extras.indexOf(id); if(k<0) return false; state.extras.splice(k,1); if(isDone(id)) unmarkDone(id); saveExtras(); renderWorkouts(); return true; }
   state.extras = loadExtras();
   state.today = loadToday();
   // Workout log. One entry per day, made when she checks off a move or enters a weight. Saved on her phone, and in her account if signed in.
