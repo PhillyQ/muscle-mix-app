@@ -6,7 +6,7 @@
 <title>Muscle Mix</title>
 <link rel="apple-touch-icon" href="muscle-mix-icon-180.png">
 <meta name="apple-mobile-web-app-title" content="Muscle Mix">
-<meta name="mm-version" content="2026-12-15-2">
+<meta name="mm-version" content="2026-12-15-3">
 <link rel="manifest" href="manifest.webmanifest">
 <style>
 :root{--bg:#1C1B17;--panel:#26251f;--line:#3a382f;--gold:#DB9928;--gold-d:rgba(219,153,40,.55);--text:#FAF7F0;--mute:#CDC7B8}
@@ -551,8 +551,8 @@ details.hday[open] summary{margin-bottom:4px}
     return out;
   }
   function saveExtras(){ try{ localStorage.setItem("mm_extras_v1", JSON.stringify(state.extras)); }catch(err){} syncSoon(); remindSync(); }
-  function inWorkout(id){ return state.workout.indexOf(id)>=0 || state.extras.indexOf(id)>=0; }
-  function addable(){ return Object.keys(MOVES).filter(function(id){ return state.workout.indexOf(id)<0; }); }
+  function inWorkout(id){ return state.workout.indexOf(id)>=0 || curWorkout().indexOf(id)>=0 || state.extras.indexOf(id)>=0; }
+  function addable(){ var cw = curWorkout(); return Object.keys(MOVES).filter(function(id){ return state.workout.indexOf(id)<0 && cw.indexOf(id)<0; }); }
   function addExtra(id){ if(!MOVES[id] || inWorkout(id)) return false; state.extras.push(id); saveExtras(); renderWorkouts(); track("add-"+id); return true; }
   function removeExtra(id){ var k = state.extras.indexOf(id); if(k<0) return false; state.extras.splice(k,1); saveExtras(); renderWorkouts(); return true; }
   state.extras = loadExtras();
@@ -803,7 +803,7 @@ details.hday[open] summary{margin-bottom:4px}
   // The buttons at the bottom of a move page: trade it in, add it, or take it back out.
   function moveActions(id){
     var m = MOVES[id], si = slotOf(id), h = '';
-    if(state.workout.indexOf(id)>=0) return '<p class="note">This move is in your workout.</p>';
+    if(curWorkout().indexOf(id)>=0) return '<p class="note">This move is in your workout today.</p>';
     if(state.extras.indexOf(id)>=0) return '<p class="note">This move is in your workout.</p><button class="link" data-remove="'+id+'" data-stay="1" style="margin-top:12px">Remove from my workout</button>';
     if(si>=0){
       h += '<button class="link" data-use="'+id+'" data-slot="'+si+'" data-go="1" style="margin-top:12px">Swap into my workout</button>'
