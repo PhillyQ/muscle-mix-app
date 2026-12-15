@@ -6,7 +6,7 @@
 <title>Muscle Mix</title>
 <link rel="apple-touch-icon" href="muscle-mix-icon-180.png">
 <meta name="apple-mobile-web-app-title" content="Muscle Mix">
-<meta name="mm-version" content="2026-12-14-4">
+<meta name="mm-version" content="2026-12-14-5">
 <link rel="manifest" href="manifest.webmanifest">
 <style>
 :root{--bg:#1C1B17;--panel:#26251f;--line:#3a382f;--gold:#DB9928;--gold-d:rgba(219,153,40,.55);--text:#FAF7F0;--mute:#CDC7B8}
@@ -52,6 +52,7 @@ p{font-size:18px;line-height:1.45;margin:0 0 12px}
 .mcard .swapbtn{flex:none;margin:0;min-height:48px;padding:0 16px}
 .swapbtn{display:block;min-height:48px;margin:-4px 0 12px auto;padding:0 22px;border:2px solid var(--gold);border-radius:12px;background:transparent;color:var(--gold);font:inherit;font-size:16px;font-weight:700;cursor:pointer}
 .swapbtn.on{background:var(--gold);color:#1C1B17}
+.moveswap{width:100%;margin:14px 0 4px}
 .swappanel{display:none;margin:0 0 16px;padding:0 0 4px 12px;border-left:3px solid var(--gold-d)}
 .swappanel.on{display:block}
 .optcard{display:flex;align-items:center;gap:2px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:4px 4px 4px 0;margin-bottom:10px}
@@ -811,6 +812,7 @@ details.hday[open] summary{margin-bottom:4px}
     h += '<button class="back" id="back-btn">&lsaquo; Back to '+(from==="workouts"?"workout":(from==="muscles"?"muscles":"library"))+'</button>'
       + '<div class="mhead"><h2>'+esc(m.name)+'</h2><span id="move-quick">'+moveQuick(id)+'</span></div>'
       + (m.url ? (navigator.onLine === false ? '<div class="yt"><div class="ytbox off"><div class="ytoff">You\'re offline. Connect to the internet to watch this video. The tips below still work.</div></div></div>' : '<div class="yt"><div class="ytbox"><iframe src="'+(NATIVE ? 'https://app.musclemix.fit/player.html?v='+m.url : 'https://www.youtube.com/embed/'+m.url+'?rel=0&playsinline=1')+'" title="'+esc(m.name)+' video" allow="accelerometer; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div><a class="ytlink" href="https://www.youtube.com/shorts/'+m.url+'" target="_blank" rel="noopener">Watch on YouTube</a></div>') : '')
+      + (state.workout.indexOf(id)>=0 && $("swap-"+id) ? '<button class="swapbtn moveswap" id="move-swap">Swap for another move</button>' : '')
       + (m.tip ? '<div class="lab">Tip</div><p class="mline">'+esc(m.tip)+'</p>' : '')
       + (m.miss ? '<div class="lab">Common mistake</div><div class="miss"><p class="bad"><span aria-hidden="true">&times;</span>'+esc(m.miss[0])+'</p><p class="good"><span aria-hidden="true">&#10003;</span>'+esc(m.miss[1])+'</p></div>' : '')
       + (m.why ? '<div class="lab">Why it\'s here</div><p class="mline">'+esc(m.why)+'</p>' : '')
@@ -832,6 +834,16 @@ details.hday[open] summary{margin-bottom:4px}
     $("move").classList.add("on");
     $("move").scrollTop = 0;
     $("back-btn").addEventListener("click", closeMove);
+    if($("move-swap")) $("move-swap").addEventListener("click", function(){
+      track("swap-from-move");
+      showTab("workouts");
+      var pn = $("swap-"+id), btn = document.querySelector('[data-swap="'+id+'"]');
+      if(!pn) return;
+      pn.classList.add("on");
+      if(btn){ btn.classList.add("on"); btn.setAttribute("aria-expanded", true); }
+      var card = btn ? btn.closest(".mcard") : pn;
+      setTimeout(function(){ card.scrollIntoView({block:"start", behavior:"smooth"}); }, 30);
+    });
   }
   function closeMove(){
     if($("move").classList.contains("on")) popLayer();
