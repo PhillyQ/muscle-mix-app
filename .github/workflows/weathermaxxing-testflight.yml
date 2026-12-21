@@ -1,0 +1,199 @@
+name: WeatherMaxxing TestFlight build
+# Builds PhillyQ/Weathermaxxing (friends and family weather app) and uploads it to TestFlight.
+# It lives here only because the Apple signing secrets are in this repository. It does not touch the Muscle Mix app.
+# Runs monthly because each TestFlight build stops opening after 90 days.
+# Uploading is NOT submitting for App Store review.
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/weathermaxxing-trigger']
+  schedule:
+    - cron: '23 17 3 * *'
+permissions:
+  contents: read
+  actions: write
+jobs:
+  testflight:
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: wx/store
+    env:
+      BUNDLE_ID: io.github.phillyq.weathermaxxing
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: PhillyQ/Weathermaxxing
+          path: wx
+      - name: Keep the monthly schedule alive (GitHub pauses schedules in quiet repositories)
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/weathermaxxing-testflight.yml/enable" || echo "::warning::Could not refresh the schedule."
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Check signing secrets exist
+        env:
+          A: ${{ secrets.IOS_DIST_P12_BASE64 }}
+          B: ${{ secrets.IOS_DIST_P12_PASSWORD }}
+          C: ${{ secrets.ASC_KEY_ID }}
+          D: ${{ secrets.ASC_ISSUER_ID }}
+          E: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          missing=0
+          for v in A B C D E; do [ -z "${!v}" ] && missing=1; done
+          if [ $missing = 1 ]; then echo "Missing one of the five iPhone signing secrets."; exit 1; fi
+
+      - name: Use the newest Xcode on the machine
+        run: |
+          ls -d /Applications/Xcode*.app || true
+          X="$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)"
+          if [ -n "$X" ]; then sudo xcode-select -s "$X"; else echo "::warning::No Xcode 26 found; App Store Connect may refuse older SDKs."; fi
+          xcodebuild -version
+
+      - run: npm ci
+      - run: npx cap add ios
+      - run: npx cap sync ios
+
+      - name: Icon, location wording, export setting
+        run: bash prepare-ios.sh
+
+      - name: Install the signing certificate (temporary keychain)
+        env:
+          P12: ${{ secrets.IOS_DIST_P12_BASE64 }}
+          RAW_P12PW: ${{ secrets.IOS_DIST_P12_PASSWORD }}
+        run: |
+          set -euo pipefail
+          P12PW="$(printf '%s' "$RAW_P12PW" | tr -d '\r\n' | sed -e 's/^[[:space:]"'"'"']*//' -e 's/[[:space:]"'"'"']*$//')"
+          echo "::add-mask::$P12PW"
+          KEYCHAIN="$RUNNER_TEMP/build.keychain-db"; KCPW="$(uuidgen)"
+          printf '%s' "$P12" | tr -d ' \r\n\t' | base64 --decode > "$RUNNER_TEMP/dist.p12"
+          security create-keychain -p "$KCPW" "$KEYCHAIN"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN"
+          security unlock-keychain -p "$KCPW" "$KEYCHAIN"
+          security import "$RUNNER_TEMP/dist.p12" -P "$P12PW" -A -t cert -f pkcs12 -k "$KEYCHAIN"
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$KCPW" "$KEYCHAIN" >/dev/null
+          security list-keychains -d user -s "$KEYCHAIN" $(security list-keychains -d user | tr -d '"')
+          security find-identity -v -p codesigning "$KEYCHAIN"
+          rm -f "$RUNNER_TEMP/dist.p12"
+          echo "KEYCHAIN=$KEYCHAIN" >> "$GITHUB_ENV"
+
+      - name: Write the App Store Connect key (outside the repo folder)
+        env:
+          KID: ${{ secrets.ASC_KEY_ID }}
+          ISS: ${{ secrets.ASC_ISSUER_ID }}
+          P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          set -euo pipefail
+          KID="$(printf '%s' "$KID" | tr -d ' \r\n\t\"')"; ISS="$(printf '%s' "$ISS" | tr -d ' \r\n\t\"')"
+          mkdir -p ~/.appstoreconnect/private_keys
+          KEYFILE=~/.appstoreconnect/private_keys/AuthKey_$KID.p8
+          # Rebuild the key file from whatever was pasted: with or without the BEGIN/END lines, on one line or many.
+          BODY="$(printf '%s' "$P8" | sed -e 's/-----BEGIN PRIVATE KEY-----//g' -e 's/-----END PRIVATE KEY-----//g' | tr -d ' \r\n\t\"')"
+          echo "Key body length: ${#BODY} characters (a real App Store Connect key is about 200)."
+          { echo "-----BEGIN PRIVATE KEY-----"; printf '%s' "$BODY" | fold -w 64; echo; echo "-----END PRIVATE KEY-----"; } > "$KEYFILE"; chmod 600 "$KEYFILE"
+          openssl pkey -in "$KEYFILE" -noout 2>/dev/null || { echo "ASC_KEY_P8 is not a readable private key. Paste the AuthKey .p8 file contents again, straight from the file."; exit 1; }
+          echo "App Store Connect key reads correctly."
+          python3 -c 'import json,sys; print(json.dumps({"key_id":sys.argv[1],"issuer_id":sys.argv[2],"key":open(sys.argv[3]).read(),"key_filepath":sys.argv[3],"in_house":False}))' "$KID" "$ISS" "$KEYFILE" > "$RUNNER_TEMP/asc.json"
+          chmod 600 "$RUNNER_TEMP/asc.json"
+          echo "ASC_KID=$KID" >> "$GITHUB_ENV"; echo "ASC_ISS=$ISS" >> "$GITHUB_ENV"
+
+      - name: Register the app ID if needed, and see whether the App Store Connect app exists
+        run: |
+          set -euo pipefail
+          command -v fastlane >/dev/null || brew install fastlane
+          mkdir -p "$RUNNER_TEMP/fl/fastlane"
+          cat > "$RUNNER_TEMP/fl/fastlane/Fastfile" <<'EOF'
+          lane :prep do
+            Spaceship::ConnectAPI.token = Spaceship::ConnectAPI::Token.from_json_file(ENV["ASC_JSON"])
+            id = ENV["BUNDLE_ID"]
+            if Spaceship::ConnectAPI::BundleId.find(id)
+              UI.message("App ID already registered")
+            else
+              Spaceship::ConnectAPI::BundleId.create(name: "WeatherMaxxing", platform: "IOS", identifier: id)
+              UI.success("App ID registered")
+            end
+            app = Spaceship::ConnectAPI::App.find(id)
+            File.write(ENV["GITHUB_ENV"], "APP_EXISTS=#{app ? 1 : 0}\n", mode: "a")
+          end
+          EOF
+          cd "$RUNNER_TEMP/fl" && ASC_JSON="$RUNNER_TEMP/asc.json" fastlane prep
+
+      - name: Get the App Store provisioning profile
+        run: |
+          set -euo pipefail
+          command -v fastlane >/dev/null || brew install fastlane
+          fastlane run get_provisioning_profile api_key_path:"$RUNNER_TEMP/asc.json" app_identifier:"$BUNDLE_ID" \
+            output_path:"$RUNNER_TEMP" filename:"appstore.mobileprovision" skip_install:true force:false
+          security cms -D -i "$RUNNER_TEMP/appstore.mobileprovision" > "$RUNNER_TEMP/profile.plist"
+          UUID=$(/usr/libexec/PlistBuddy -c 'Print :UUID' "$RUNNER_TEMP/profile.plist")
+          TEAM=$(/usr/libexec/PlistBuddy -c 'Print :TeamIdentifier:0' "$RUNNER_TEMP/profile.plist")
+          for d in "$HOME/Library/MobileDevice/Provisioning Profiles" "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"; do
+            mkdir -p "$d"; cp "$RUNNER_TEMP/appstore.mobileprovision" "$d/$UUID.mobileprovision"
+          done
+          echo "Profile $UUID for team $TEAM"
+          echo "PROFILE_UUID=$UUID" >> "$GITHUB_ENV"; echo "TEAM_ID=$TEAM" >> "$GITHUB_ENV"
+
+      - name: Set signing and version on the app target only
+        working-directory: wx/store/ios/App
+        run: |
+          set -euo pipefail
+          gem list -i xcodeproj >/dev/null || sudo gem install xcodeproj --no-document
+          ruby -r xcodeproj -e '
+            p = Xcodeproj::Project.open("App.xcodeproj")
+            t = p.targets.find { |x| x.name == "App" } or abort("no App target")
+            t.build_configurations.each do |c|
+              s = c.build_settings
+              puts "device family before: #{s["TARGETED_DEVICE_FAMILY"].inspect}"
+              s["TARGETED_DEVICE_FAMILY"] = "1"
+              s["CODE_SIGN_STYLE"] = "Manual"
+              s["DEVELOPMENT_TEAM"] = ENV["TEAM_ID"]
+              s["CODE_SIGN_IDENTITY"] = "Apple Distribution"
+              s["CODE_SIGN_IDENTITY[sdk=iphoneos*]"] = "Apple Distribution"
+              s["PROVISIONING_PROFILE_SPECIFIER"] = ENV["PROFILE_UUID"]
+              s["PRODUCT_BUNDLE_IDENTIFIER"] = ENV["BUNDLE_ID"]
+              s["MARKETING_VERSION"] = "1.0"
+              s["CURRENT_PROJECT_VERSION"] = ENV["GITHUB_RUN_NUMBER"]
+            end
+            p.save'
+
+      - name: Archive
+        working-directory: wx/store/ios/App
+        run: |
+          set -o pipefail
+          xcodebuild -project App.xcodeproj -scheme App -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            OTHER_CODE_SIGN_FLAGS="--keychain $KEYCHAIN" archive | tail -60
+
+      - name: Export the signed app
+        run: |
+          set -o pipefail
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>teamID</key><string>$TEAM_ID</string>
+            <key>signingStyle</key><string>manual</string>
+            <key>signingCertificate</key><string>Apple Distribution</string>
+            <key>provisioningProfiles</key><dict><key>$BUNDLE_ID</key><string>$PROFILE_UUID</string></dict>
+            <key>uploadSymbols</key><true/>
+            <key>destination</key><string>export</string>
+          </dict></plist>
+          EOF
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            -exportPath "$RUNNER_TEMP/out" -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" | tail -30
+          ls -la "$RUNNER_TEMP/out"
+
+      - name: Upload to TestFlight (not a review submission)
+        run: |
+          if [ "$APP_EXISTS" != 1 ]; then echo "::warning::Signed build is good, but the app does not exist in App Store Connect yet, so nothing was uploaded."; exit 0; fi
+          IPA="$(ls "$RUNNER_TEMP"/out/*.ipa | head -1)"
+          xcrun altool --upload-app -f "$IPA" -t ios --apiKey "$ASC_KID" --apiIssuer "$ASC_ISS" --output-format normal
+          echo "Uploaded build ${GITHUB_RUN_NUMBER} (version 1.0). It shows in TestFlight after Apple finishes processing, usually 5 to 30 minutes."
+
+      - name: Clean up the keychain
+        if: always()
+        run: security delete-keychain "$KEYCHAIN" 2>/dev/null || true
