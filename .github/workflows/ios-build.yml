@@ -17,6 +17,7 @@ jobs:
       - run: npm ci
       - name: Copy the app into the shell
         run: |
+          node ../tools/moves.js   # stops the build if the move list is broken, and packs the newest one
           mkdir -p www
           cp ../index.html ../manifest.webmanifest ../*.png www/
       - run: npx cap add ios

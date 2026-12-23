@@ -45,6 +45,7 @@ jobs:
       - run: npm ci
       - name: Copy the app into the shell
         run: |
+          node ../tools/moves.js   # stops the build if the move list is broken, and packs the newest one
           mkdir -p www
           cp ../index.html ../manifest.webmanifest ../*.png www/
       - run: npx cap add ios
@@ -135,7 +136,7 @@ jobs:
               s["CODE_SIGN_IDENTITY[sdk=iphoneos*]"] = "Apple Distribution"
               s["PROVISIONING_PROFILE_SPECIFIER"] = ENV["PROFILE_UUID"]
               s["PRODUCT_BUNDLE_IDENTIFIER"] = ENV["BUNDLE_ID"]
-              s["MARKETING_VERSION"] = "1.0"
+              s["MARKETING_VERSION"] = "1.1"
               s["CURRENT_PROJECT_VERSION"] = ENV["GITHUB_RUN_NUMBER"]
             end
             p.save'
@@ -172,7 +173,7 @@ jobs:
         run: |
           IPA="$(ls "$RUNNER_TEMP"/out/*.ipa | head -1)"
           xcrun altool --upload-app -f "$IPA" -t ios --apiKey "$ASC_KID" --apiIssuer "$ASC_ISS" --output-format normal
-          echo "Uploaded build ${GITHUB_RUN_NUMBER} (version 1.0). It shows in TestFlight after Apple finishes processing, usually 5 to 30 minutes."
+          echo "Uploaded build ${GITHUB_RUN_NUMBER} (version 1.1). It shows in TestFlight after Apple finishes processing, usually 5 to 30 minutes."
 
       - name: Clean up the keychain
         if: always()

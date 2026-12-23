@@ -6,7 +6,7 @@
 <title>Muscle Mix</title>
 <link rel="apple-touch-icon" href="muscle-mix-icon-180.png">
 <meta name="apple-mobile-web-app-title" content="Muscle Mix">
-<meta name="mm-version" content="2026-12-15-10">
+<meta name="mm-version" content="2026-12-23-1">
 <link rel="manifest" href="manifest.webmanifest">
 <style>
 :root{--bg:#1C1B17;--panel:#26251f;--line:#3a382f;--gold:#DB9928;--gold-d:rgba(219,153,40,.55);--text:#FAF7F0;--mute:#CDC7B8}
@@ -336,6 +336,35 @@ details.hday[open] summary{margin-bottom:4px}
   <div id="overlay"></div>
   <div id="toast"></div>
 </div>
+<script type="application/json" id="mm-moves">
+{
+  "schema": 1,
+  "rev": 1,
+  "areas": ["Legs", "Push", "Pull", "Arms", "Core"],
+  "switchMore": [["leg-curl", "seated-leg-curl", "kneeling-leg-curl", "calf-raise"], [], []],
+  "moves": {
+    "leg-press": {"name": "Leg Press", "area": "Legs", "set": "gym", "works": "The big muscles in the front of your thighs, and your buttocks.", "tip": "Keep three points of each foot planted: heel, big toe, little toe.", "miss": ["Your hips lift off the seat at the bottom.", "Go as deep as you can without your hips lifting."], "video": "I6lBMPtVKX8", "main": ["quads", "glutes"], "helps": ["inner"]},
+    "leg-extension": {"name": "Leg Extension", "area": "Legs", "set": "gym", "works": "The muscles on the front of your thighs.", "tip": "Line your knee up with the dot on the machine.", "miss": ["Swinging a weight that is too heavy.", "Keep your knee on the dot. Go lighter, lower it slowly, and squeeze at the top."], "video": "S6FkAmZWXR8", "main": ["quads"], "helps": []},
+    "leg-curl": {"name": "Lying Leg Curl", "area": "Legs", "set": "gym", "works": "The muscles on the back of your thighs.", "tip": "Pad just above your heels, and keep your hips down on the bench.", "miss": ["Your hips lift, and you feel it in your lower back.", "Keep your hips pressed into the pad. If your calves cramp, pull your toes toward your shins."], "video": "Z5H3vt604Yg", "main": ["hamstrings"], "helps": ["calves"]},
+    "seated-leg-curl": {"name": "Seated Leg Curl", "area": "Legs", "set": "gym", "works": "The muscles on the back of your thighs.", "tip": "Lower back flat on the pad, ankle pad behind your heels, and thigh pad just above your knees.", "miss": ["Your lower back comes off the pad as you curl.", "Push up against the handles. That keeps your lower back on the pad."], "video": "lExeYJ8cS98", "main": ["hamstrings"], "helps": ["calves"]},
+    "kneeling-leg-curl": {"name": "Kneeling Leg Curl", "area": "Legs", "set": "gym", "works": "The muscles on the back of your thighs, one leg at a time.", "tip": "Rest your elbows on the pad. To work your left leg, set the knee pad for your right knee, then switch sides.", "miss": ["Letting the weight slam down between reps.", "Start with the lightest weight, and keep it slow and controlled both ways."], "video": "q7LGU9YZcMk", "main": ["hamstrings"], "helps": ["calves"]},
+    "glute-machine": {"name": "Glute machine", "area": "Legs", "set": "gym", "works": "The muscles of your buttocks.", "tip": "Keep your ribs down, so your glutes do the work and not your lower back.", "miss": ["Arching your lower back to kick higher.", "Keep your back still and push straight back with your glute."], "video": "swZE4tumXKw", "main": ["glutes"], "helps": []},
+    "calf-raise": {"name": "Calf raise", "area": "Legs", "set": "gym", "works": "The muscles in the back of your lower legs, your calves.", "tip": "All the way down for a stretch, all the way up, with a pause at the top. No bouncing.", "miss": ["Bending and straightening your knees to help.", "Keep a small, fixed bend in your knees. Only your ankles move."], "video": "e25lU5o_rfM", "main": ["calves"], "helps": []},
+    "chest-press": {"name": "Chest Press", "area": "Push", "set": "gym", "works": "Your chest, the front of your shoulders, and the back of your upper arms.", "tip": "Set the handles at mid-chest, and keep your shoulder blades back against the pad.", "miss": ["Your shoulders roll forward and take over.", "Pinch your shoulder blades back and down, and keep your elbows slightly tucked."], "video": "txE0UCrmee0", "main": ["chest"], "helps": ["shoulders", "triceps"]},
+    "shoulder-press": {"name": "Shoulder Press", "area": "Push", "set": "gym", "works": "Your shoulders and the back of your upper arms.", "tip": "Keep your back flat on the pad. Don't arch to push the weight up.", "miss": ["Arching your lower back off the pad.", "Keep your back and hips against the pad."], "video": "Q6mJ8D7mMNQ", "main": ["shoulders"], "helps": ["triceps", "traps"]},
+    "lat-pull": {"name": "Lat Pull", "area": "Pull", "set": "gym", "works": "The large muscles of your upper back and the front of your upper arms.", "tip": "Pull your elbows down toward your back pockets, not your hands to your chest.", "miss": ["Leaning far back and yanking the bar down.", "Sit tall with a slight lean, and pull smoothly to your upper chest."], "video": "TFwwnh-Nvaw", "main": ["lats"], "helps": ["biceps", "midback"]},
+    "seated-row": {"name": "Seated Row", "area": "Pull", "set": "gym", "works": "The muscles between your shoulder blades, the wide muscles of your back, and the front of your upper arms.", "tip": "Shoulder blades back first, then bend your elbows. Pull toward your belly and sit tall.", "miss": ["Rocking your whole body back to move the weight.", "Stay tall and still. Only your shoulder blades and arms move."], "video": "5LZF2pgKyc0", "main": ["midback", "lats"], "helps": ["biceps", "shoulders"]},
+    "bicep-curl": {"name": "Bicep Curl", "area": "Arms", "set": "gym", "works": "The muscles on the front of your upper arms.", "tip": "Set the seat so your arms lie flat on the pad, and line your elbows up with the pivot point on the machine.", "miss": ["Your elbows slide forward, out of line with the pivot point.", "Line your elbows back up before you start. If your arms don't lie flat, adjust the seat."], "video": "vc46BC0UXHs", "main": ["biceps"], "helps": []},
+    "abs-machine": {"name": "Abs machine", "area": "Core", "set": "gym", "works": "The muscles across the front of your stomach.", "tip": "Curl your ribs toward your hips. Don't pull with your arms.", "miss": ["Too much weight, so your whole body rocks.", "Go lighter and move only through your middle."], "video": "tyVUc0jgwlw", "main": ["abs"], "helps": ["obliques"]},
+    "starfish": {"name": "Starfish", "set": "home", "works": "The muscles of your lower back.", "why": "Your lower back holds you up whenever you bend over to garden or pick something up. This trains it with no weights.", "video": "ph3Op-n5c64", "main": ["lowback"], "helps": []},
+    "plank": {"name": "Plank", "set": "home", "works": "The muscles across the front and sides of your stomach.", "why": "Your core's main job is holding your spine still while the rest of you works, like carrying groceries. The plank practices exactly that.", "video": "NxJYYnKwiN8", "main": ["abs"], "helps": ["obliques"]},
+    "chair-sit-to-stand": {"name": "Chair sit to stand", "set": "home", "works": "The muscles of your thighs and buttocks.", "why": "It's practice for the move you do most every day: getting up from a chair, couch or car seat.", "video": "F1XdMeceywY", "main": ["quads", "glutes"], "helps": []},
+    "squat-prep": {"name": "Squat prep", "set": "extras", "works": "A warm-up that loosens your ankles, knees and hips before you squat.", "why": "Stiff ankles and hips are the most common reason a squat feels awkward. This loosens them first.", "video": "ADozcZH9o_Y"},
+    "deep-squat-hold": {"name": "Deep squat hold", "set": "extras", "works": "You sit low in a squat and rock gently side to side. It loosens your ankles, knees and hips.", "why": "Most adults stop sitting low, and the range fades when you don't use it. A little time here keeps it.", "video": "95SLx_kLc4Q"},
+    "mini-trampoline": {"name": "Mini trampoline", "set": "extras", "works": "You stand on a small trampoline and bounce gently. It uses the muscles of your legs and feet.", "why": "Machines build strength, but they don't practice moving quickly or landing steady. Gentle bouncing trains both. Good as a warm-up, or on a day you're too sore to lift.", "video": "ykixQ1QZTiE"}
+  }
+}
+</script>
 <script>
 (function(){
   // Question box switch. Leave empty and the question card and link are hidden.
@@ -389,25 +418,8 @@ details.hday[open] summary{margin-bottom:4px}
   document.addEventListener("visibilitychange", function(){ if(document.visibilityState === "visible") checkForUpdate(); });
   window.addEventListener("pageshow", function(e){ if(e.persisted) checkForUpdate(); });
 
-  var MOVES = {
-    "leg-press":{name:"Leg Press",area:"Legs",set:"gym",works:"The big muscles in the front of your thighs, and your buttocks.",tip:"Keep three points of each foot planted: heel, big toe, little toe.",miss:["Your hips lift off the seat at the bottom.","Go as deep as you can without your hips lifting."],url:"I6lBMPtVKX8"},
-    "leg-extension":{name:"Leg Extension",area:"Legs",set:"gym",works:"The muscles on the front of your thighs.",tip:"Line your knee up with the dot on the machine.",miss:["Swinging a weight that is too heavy.","Keep your knee on the dot. Go lighter, lower it slowly, and squeeze at the top."],url:"S6FkAmZWXR8"},
-    "leg-curl":{name:"Leg Curl",area:"Legs",set:"gym",works:"The muscles on the back of your thighs.",tip:"Pad just above your heels, and keep your hips down on the bench.",miss:["Your hips lift, and you feel it in your lower back.","Keep your hips pressed into the pad. If your calves cramp, pull your toes toward your shins."],url:"Z5H3vt604Yg"},
-    "glute-machine":{name:"Glute machine",area:"Legs",set:"gym",works:"The muscles of your buttocks.",tip:"Keep your ribs down, so your glutes do the work and not your lower back.",miss:["Arching your lower back to kick higher.","Keep your back still and push straight back with your glute."],url:"swZE4tumXKw"},
-    "calf-raise":{name:"Calf raise",area:"Legs",set:"gym",works:"The muscles in the back of your lower legs, your calves.",tip:"All the way down for a stretch, all the way up, with a pause at the top. No bouncing.",miss:["Bending and straightening your knees to help.","Keep a small, fixed bend in your knees. Only your ankles move."],url:"e25lU5o_rfM"},
-    "chest-press":{name:"Chest Press",area:"Push",set:"gym",works:"Your chest, the front of your shoulders, and the back of your upper arms.",tip:"Set the handles at mid-chest, and keep your shoulder blades back against the pad.",miss:["Your shoulders roll forward and take over.","Pinch your shoulder blades back and down, and keep your elbows slightly tucked."],url:"txE0UCrmee0"},
-    "shoulder-press":{name:"Shoulder Press",area:"Push",set:"gym",works:"Your shoulders and the back of your upper arms.",tip:"Keep your back flat on the pad. Don't arch to push the weight up.",miss:["Arching your lower back off the pad.","Keep your back and hips against the pad."],url:"Q6mJ8D7mMNQ"},
-    "lat-pull":{name:"Lat Pull",area:"Pull",set:"gym",works:"The large muscles of your upper back and the front of your upper arms.",tip:"Pull your elbows down toward your back pockets, not your hands to your chest.",miss:["Leaning far back and yanking the bar down.","Sit tall with a slight lean, and pull smoothly to your upper chest."],url:"TFwwnh-Nvaw"},
-    "seated-row":{name:"Seated Row",area:"Pull",set:"gym",works:"The muscles between your shoulder blades, the wide muscles of your back, and the front of your upper arms.",tip:"Shoulder blades back first, then bend your elbows. Pull toward your belly and sit tall.",miss:["Rocking your whole body back to move the weight.","Stay tall and still. Only your shoulder blades and arms move."],url:"5LZF2pgKyc0"},
-    "abs-machine":{name:"Abs machine",area:"Core",set:"gym",works:"The muscles across the front of your stomach.",tip:"Curl your ribs toward your hips. Don't pull with your arms.",miss:["Too much weight, so your whole body rocks.","Go lighter and move only through your middle."],url:"tyVUc0jgwlw"},
-    "starfish":{name:"Starfish",set:"home",works:"The muscles of your lower back.",why:"Your lower back holds you up whenever you bend over to garden or pick something up. This trains it with no weights.",url:"ph3Op-n5c64"},
-    "plank":{name:"Plank",set:"home",works:"The muscles across the front and sides of your stomach.",why:"Your core's main job is holding your spine still while the rest of you works, like carrying groceries. The plank practices exactly that.",url:"NxJYYnKwiN8"},
-    "chair-sit-to-stand":{name:"Chair sit to stand",set:"home",works:"The muscles of your thighs and buttocks.",why:"It's practice for the move you do most every day: getting up from a chair, couch or car seat.",url:"F1XdMeceywY"},
-    "squat-prep":{name:"Squat prep",set:"extras",works:"A warm-up that loosens your ankles, knees and hips before you squat.",why:"Stiff ankles and hips are the most common reason a squat feels awkward. This loosens them first.",url:"ADozcZH9o_Y"},
-    "deep-squat-hold":{name:"Deep squat hold",set:"extras",works:"You sit low in a squat and rock gently side to side. It loosens your ankles, knees and hips.",why:"Most adults stop sitting low, and the range fades when you don't use it. A little time here keeps it.",url:"95SLx_kLc4Q"},
-    "mini-trampoline":{name:"Mini trampoline",set:"extras",works:"You stand on a small trampoline and bounce gently. It uses the muscles of your legs and feet.",why:"Machines build strength, but they don't practice moving quickly or landing steady. Gentle bouncing trains both. Good as a warm-up, or on a day you're too sore to lift.",url:"ykixQ1QZTiE"}
-  };
-  var MORE = ["shoulder-press","abs-machine","leg-curl"];
+  /* The move list lives in moves.json (names, tips, videos, muscles, categories). MOVES is filled from it below, in loadMoveList. */
+  var MOVES = {};
   // ---- Muscles data and body map (added Nov 21 2026). Paste inside the IIFE, after the MOVES/SWAPS data. ----
   // Wording below is draft copy awaiting Phillip's check. Do not reword it.
   var MUSCLES = {
@@ -430,30 +442,88 @@ details.hday[open] summary{margin-bottom:4px}
   var MUSCLE_GROUPS = [["Upper body",["shoulders","chest","biceps","triceps","traps","midback","lats"]],["Core",["abs","obliques","lowback"]],["Lower body",["glutes","quads","hamstrings","inner","calves"]]];
   var MUSCLE_ORDER = ["shoulders","chest","biceps","triceps","traps","midback","lats","lowback","abs","obliques","glutes","quads","inner","hamstrings","calves"];
 
-  // Which muscles each move trains. main = does most of the work (three at most). helps = assists.
-  // Moves that are not listed here (the three mobility moves) show no muscles.
-  var TARGETS = {
-    "leg-press":{main:["quads","glutes"],helps:["inner"]},
-    "leg-extension":{main:["quads"],helps:[]},
-    "glute-machine":{main:["glutes"],helps:[]},
-    "leg-curl":{main:["hamstrings"],helps:["calves"]},
-    "calf-raise":{main:["calves"],helps:[]},
-    "chest-press":{main:["chest"],helps:["shoulders","triceps"]},
-    "shoulder-press":{main:["shoulders"],helps:["triceps","traps"]},
-    "lat-pull":{main:["lats"],helps:["biceps","midback"]},
-    "seated-row":{main:["midback","lats"],helps:["biceps","shoulders"]},
-    "abs-machine":{main:["abs"],helps:["obliques"]},
-    "starfish":{main:["lowback"],helps:[]},
-    "plank":{main:["abs"],helps:["obliques"]},
-    "chair-sit-to-stand":{main:["quads","glutes"],helps:[]}
-  };
+  // Which muscles each move trains. main = does most of the work (three at most). helps = assists. Filled from the move list.
+  // Moves that are not listed there (the three mobility moves) show no muscles.
+  var TARGETS = {};
 
   // Swap slots. Position i of the workout always holds one move from SLOTS[i].
   var SLOTS = [["leg-press","leg-extension","glute-machine"],["chest-press","shoulder-press"],["lat-pull","seated-row"]];
   var DEFAULT_WORKOUT = ["leg-press","chest-press","lat-pull"];
   var SLOT_NAMES = ["Legs","Push","Pull"];
   /* Machines for the same spot that are not in its best-swaps list, shown first under More. */
-  var SLOT_MORE = [["leg-curl","calf-raise"],[],[]];
+  var SLOT_MORE = [[],[],[]];   // filled from the move list
+  /* ---- Move list ----
+     One file, moves.json, holds every move. The app always carries a built-in copy (the mm-moves block in this page),
+     so it opens with no connection. Then it asks app.musclemix.fit for a newer copy and keeps it on the phone.
+     The list is words, video ids and muscle names only. It is checked before use and can never add features:
+     anything that does not pass is thrown away whole and the last good list stays. A list is newer when its "rev" is higher. */
+  var AREAS = [], LIST_KEY = "mm_moves_v1", LIST_REV = 0, LIST_NEXT = null, listAsked = 0;
+  var LIST_URL = (NATIVE ? "https://app.musclemix.fit/" : "") + "moves.json";
+  function goodList(d){
+    try{
+      var txt = function(x, n){ return typeof x==="string" && x.length>0 && x.length<=n; };
+      var isId = function(x){ return typeof x==="string" && /^[a-z][a-z0-9-]{1,40}$/.test(x); };
+      if(!d || d.schema!==1 || typeof d.rev!=="number" || d.rev<1 || d.rev%1) return false;
+      if(!Array.isArray(d.areas) || !d.areas.length || !d.areas.every(function(a){ return typeof a==="string" && /^[A-Za-z ]{2,20}$/.test(a); })) return false;
+      if(!d.moves || typeof d.moves!=="object" || Array.isArray(d.moves)) return false;
+      var ids = Object.keys(d.moves), has = function(id){ return ids.indexOf(id)>=0; };
+      if(!ids.length || ids.length>300) return false;
+      var okMus = function(l){ return Array.isArray(l) && l.every(function(x){ return typeof x==="string" && MUSCLES.hasOwnProperty(x); }); };
+      if(!ids.every(function(id){
+        var m = d.moves[id];
+        if(!isId(id) || !m || !txt(m.name,40) || !txt(m.works,300)) return false;
+        if(typeof m.video!=="string" || !/^[A-Za-z0-9_-]{11}$/.test(m.video)) return false;
+        if(["gym","home","extras"].indexOf(m.set)<0) return false;
+        if(m.set==="gym" && (d.areas.indexOf(m.area)<0 || !txt(m.tip,300))) return false;
+        if(m.set!=="gym" && m.area!==undefined) return false;
+        if(m.tip!==undefined && !txt(m.tip,300)) return false;
+        if(m.why!==undefined && !txt(m.why,400)) return false;
+        if(m.miss!==undefined && !(Array.isArray(m.miss) && m.miss.length===2 && txt(m.miss[0],300) && txt(m.miss[1],300))) return false;
+        if(m.main!==undefined && !(okMus(m.main) && m.main.length>0 && m.main.length<=3)) return false;
+        if(m.helps!==undefined && !(okMus(m.helps) && m.main!==undefined)) return false;
+        return true;
+      })) return false;
+      /* the starting workout and its swaps must always be there */
+      if(!SLOTS.every(function(s){ return s.every(function(id){ return has(id) && d.moves[id].set==="gym"; }); })) return false;
+      return Array.isArray(d.switchMore) && d.switchMore.length===SLOTS.length && d.switchMore.every(function(l){
+        return Array.isArray(l) && l.every(function(id){ return has(id) && d.moves[id].set==="gym"; }); });
+    }catch(err){ return false; }
+  }
+  function useList(d){
+    Object.keys(MOVES).forEach(function(k){ delete MOVES[k]; }); Object.keys(TARGETS).forEach(function(k){ delete TARGETS[k]; });
+    Object.keys(d.moves).forEach(function(id){
+      var m = d.moves[id];
+      MOVES[id] = {name:m.name, area:m.area, set:m.set, works:m.works, tip:m.tip, miss:m.miss, why:m.why, url:m.video};
+      if(m.main) TARGETS[id] = {main:m.main.slice(), helps:(m.helps||[]).slice()};
+    });
+    AREAS = d.areas.slice(); SLOT_MORE = d.switchMore.map(function(l){ return l.slice(); }); LIST_REV = d.rev;
+  }
+  (function(){
+    useList(JSON.parse(document.getElementById("mm-moves").textContent));
+    var c = null; try{ c = JSON.parse(localStorage.getItem(LIST_KEY)); }catch(err){ c = null; }
+    if(c && c.rev>LIST_REV && goodList(c)) useList(c);
+  })();
+  function askForList(){
+    if(navigator.onLine===false || Date.now()-listAsked < 60000) return;
+    listAsked = Date.now();
+    fetch(LIST_URL+"?mmcheck="+Date.now(), {cache:"no-store"}).then(function(r){ return r.ok ? r.json() : null; }).then(function(d){
+      if(!d || !(d.rev>LIST_REV) || !goodList(d)) return;
+      try{ localStorage.setItem(LIST_KEY, JSON.stringify(d)); }catch(err){}
+      LIST_NEXT = d; showNewList();
+    }).catch(function(){ listAsked = 0; });
+  }
+  /* Put a new list on screen only when she is not in the middle of something. Otherwise it waits. */
+  function showNewList(){
+    if(!LIST_NEXT) return;
+    var a = document.activeElement;
+    if($("move").classList.contains("on") || $("overlay").classList.contains("on") || state.picking || (a && a.tagName==="INPUT") || document.querySelector(".wpanel.on")) return;
+    var d = LIST_NEXT; LIST_NEXT = null;
+    if(!(d.rev>LIST_REV)) return;
+    useList(d);
+    if(!state.workout.every(function(id){ return MOVES[id] && MOVES[id].set==="gym"; })) state.workout = loadWorkout();
+    state.extras = state.extras.filter(function(id){ return MOVES[id]; });
+    renderWorkouts(); renderLibrary(); renderMuscles();
+  }
 
   // Body map shapes. Left half is drawn and mirrored, except centre shapes (c:1).
   // g: "" = body outline, "~" = muscle that no move trains yet (neutral), "-" = thin detail line, otherwise a MUSCLES id.
@@ -532,7 +602,6 @@ details.hday[open] summary{margin-bottom:4px}
     return out;
   }
   var LIBMODES = [["gym","Gym machines"],["home","At home"],["extras","Mobility and extras"]];
-  var AREAS = ["Legs","Push","Pull","Core"];
   var BASICS = [
     {q:"How many days a week should I lift?",a:"When you are starting out, the goal is the habit. Get in there twice a week and give each muscle 3 hard sets."},
     {id:"hard",q:"What is a hard set?",a:"A hard set is one where the last few reps slow down and feel hard. Those last reps are what count."},
@@ -600,12 +669,12 @@ details.hday[open] summary{margin-bottom:4px}
   }
   function saveLog(){ try{ localStorage.setItem("mm_log_v1", JSON.stringify(state.log.slice(-400))); }catch(err){} syncSoon(); }
   function doneToday(){ var k = dayKey(new Date()); return state.log.some(function(e){ return e.d===k; }); }
-  // The weight she used last time on each machine. Saved on her phone only.
+  // The weight she used last time on each machine. A weight for a move this copy does not know yet is kept, never shown and never dropped, so it survives the sync.
   function loadWeights(){
     var x = null, out = {};
     try{ x = JSON.parse(localStorage.getItem("mm_weights_v1")); }catch(err){ x = null; }
     if(x && typeof x==="object") Object.keys(x).forEach(function(id){
-      var v = x[id]; if(MOVES[id] && v && typeof v.w==="number" && isFinite(v.w) && v.w>0) out[id] = {w:v.w, d:typeof v.d==="string"?v.d:""};
+      var v = x[id]; if(v && typeof v.w==="number" && isFinite(v.w) && v.w>0) out[id] = {w:v.w, d:typeof v.d==="string"?v.d:""};
     });
     return out;
   }
@@ -694,6 +763,8 @@ details.hday[open] summary{margin-bottom:4px}
       + weightBtn(id) + (extra ? '<button class="xbtn" data-remove="'+id+'" aria-label="Take '+esc(MOVES[id].name)+' off today">&times;</button>' : '')
       + '</div>' + weightPanel(id);
   }
+  /* Categories that get their own heading on the workout screen when she adds a move, beyond Legs, Push and Pull. Core and home moves sit under More. */
+  function ownGroup(ar){ return !!ar && ar!=="Core" && SLOT_NAMES.indexOf(ar)<0; }
   function renderWorkouts(){
     rollDay();
     var h = '<h2>Your starting workout</h2>';
@@ -704,6 +775,11 @@ details.hday[open] summary{margin-bottom:4px}
     cw.forEach(function(id,i){
       h += '<div class="grp">'+SLOT_NAMES[i]+'</div>' + homeRow(id, false);
       state.extras.forEach(function(x){ if(MOVES[x].area===SLOT_NAMES[i]){ h += homeRow(x, true); placed[x] = 1; } });
+    });
+    AREAS.forEach(function(ar){
+      if(!ownGroup(ar)) return;
+      var l = state.extras.filter(function(x){ return !placed[x] && MOVES[x].area===ar; });
+      if(l.length){ h += '<div class="grp">'+ar+'</div>'; l.forEach(function(x){ h += homeRow(x, true); placed[x] = 1; }); }
     });
     var rest = state.extras.filter(function(x){ return !placed[x]; });
     if(rest.length){ h += '<div class="grp">More</div>'; rest.forEach(function(x){ h += homeRow(x, true); }); }
@@ -868,7 +944,7 @@ details.hday[open] summary{margin-bottom:4px}
         + '<p class="note">This replaces '+esc(MOVES[state.workout[si]].name)+'.</p>';
     }
     h += '<button class="link" data-addone="'+id+'" style="margin-top:12px">+ Add to today\'s workout</button>'
-      + '<p class="note">'+(MOVES[id].area && SLOT_NAMES.indexOf(MOVES[id].area)>=0 ? 'It goes under '+esc(MOVES[id].area)+', for today only.' : 'It goes at the bottom, for today only.')+'</p>';
+      + '<p class="note">'+(MOVES[id].area && (SLOT_NAMES.indexOf(MOVES[id].area)>=0 || ownGroup(MOVES[id].area)) ? 'It goes under '+esc(MOVES[id].area)+', for today only.' : 'It goes at the bottom, for today only.')+'</p>';
     return h;
   }
   // The quick add button beside the move's name, at the top of its page.
@@ -953,11 +1029,11 @@ details.hday[open] summary{margin-bottom:4px}
     $("move").classList.remove("on"); $("move").innerHTML = "";
     var from = state.openFrom;
     if(from){ $("s-"+from).scrollTop = state.scroll[from] || 0; }
-    state.openFrom = null;
+    state.openFrom = null; setTimeout(showNewList, 0);
   }
   function showTab(t){
     if($("move").classList.contains("on")) { popLayer(); $("move").classList.remove("on"); $("move").innerHTML = ""; state.openFrom=null; }
-    state.tab = t;
+    state.tab = t; setTimeout(showNewList, 0);
     ["workouts","library","muscles","basics","profile"].forEach(function(n){ $("s-"+n).classList.toggle("on", n===t); });
     Array.prototype.forEach.call(document.querySelectorAll("nav button"), function(b){ b.classList.toggle("on", b.getAttribute("data-tab")===t); });
     if(state.fresh && state.fresh[t]){ delete state.fresh[t]; resetTab(t); }
@@ -1116,7 +1192,7 @@ function stepsHtml(){
   });
 
   function openOverlay(html){ var o=$("overlay"); if(!o.classList.contains("on")) pushLayer(); o.innerHTML=html; o.classList.add("on"); o.scrollTop=0; }
-  function closeOverlay(){ var o=$("overlay"); if(o.classList.contains("on")) popLayer(); o.classList.remove("on"); o.innerHTML=""; }
+  function closeOverlay(){ var o=$("overlay"); if(o.classList.contains("on")) popLayer(); o.classList.remove("on"); o.innerHTML=""; setTimeout(showNewList, 0); }
   function showHomeScreen(){
     openOverlay('<h2>Put this on your home screen</h2>'+hsBlock()+'<button class="link" id="ov-close">Got it</button>');
     $("ov-close").addEventListener("click", function(){ try{ localStorage.setItem(HS_KEY,"1"); }catch(err){} closeOverlay(); });
@@ -1359,7 +1435,7 @@ function stepsHtml(){
     state.log = Object.keys(byDay).sort().map(function(k){ return byDay[k]; });
     var rw = row.weights;
     if(rw && typeof rw==="object") Object.keys(rw).forEach(function(id){
-      var v = rw[id]; if(!MOVES[id] || !v || typeof v.w!=="number" || !isFinite(v.w) || v.w<=0) return;
+      var v = rw[id]; if(!v || typeof v.w!=="number" || !isFinite(v.w) || v.w<=0) return;
       var mine = state.weights[id], d = typeof v.d==="string" ? v.d : "";
       if(!mine || (mine.d||"") < d) state.weights[id] = {w:v.w, d:d};
     });
@@ -1665,6 +1741,8 @@ function stepsHtml(){
   // Signed in: bring this phone and her account in line on open, and when the app comes back to the front.
   renderWorkouts();
   remindSync();
+  askForList();
+  document.addEventListener("visibilitychange", function(){ if(document.visibilityState==="visible"){ showNewList(); askForList(); } });
   if(auth){ syncAll().catch(function(){}); }
   document.addEventListener("visibilitychange", function(){
     if(document.visibilityState==="visible") remindSync();
