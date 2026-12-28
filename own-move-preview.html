@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex">
 <link rel="apple-touch-icon" href="muscle-mix-icon-180.png">
 <meta name="apple-mobile-web-app-title" content="Muscle Mix">
-<meta name="mm-version" content="preview-own-5">
+<meta name="mm-version" content="preview-own-6">
 <style>
 :root{--bg:#1C1B17;--panel:#26251f;--line:#3a382f;--gold:#DB9928;--gold-d:rgba(219,153,40,.55);--text:#FAF7F0;--mute:#CDC7B8}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -1404,8 +1404,19 @@ function stepsHtml(){
     else if(el.hasAttribute("data-ownask")) askTyped(el.getAttribute("data-ownask"));
     else filmAsk(MOVES[el.getAttribute("data-film")].name);
   });
-  /* Where requests go is not decided yet, so nothing is sent. */
-  function filmAsk(name){ toast("Got it. We film the most requested moves first. (Preview, nothing was sent.)"); }
+  /* Sends the move's name and nothing else: no account token goes with it. One request per move from each phone. */
+  var FILM_ON = false;
+  function filmAsked(){ var x = null; try{ x = JSON.parse(localStorage.getItem("mm_asked_v1")); }catch(err){ x = null; } return Array.isArray(x) ? x : []; }
+  function filmAsk(name){
+    var key = name.toLowerCase(), list = filmAsked();
+    if(list.indexOf(key)>=0){ toast("You already asked for that one. It's on our list."); return; }
+    if(!FILM_ON){ toast("Got it. We film the most requested moves first. (Preview, nothing was sent.)"); return; }
+    sb("/rest/v1/film_requests", "POST", {move:name}, undefined, {"Prefer":"return=minimal"}).then(function(r){
+      if(!r.ok){ toast(netMsg(r)); return; }
+      list = filmAsked(); list.push(key); try{ localStorage.setItem("mm_asked_v1", JSON.stringify(list.slice(-200))); }catch(err){}
+      track("film-ask"); toast("Got it. We film the most requested moves first.");
+    }).catch(function(){ toast(netMsg(null)); });
+  }
   var MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"], DAYS = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
   function parseDay(k){ var a = k.split("-"); return new Date(+a[0], +a[1]-1, +a[2]); }
   function weekStart(d){ return new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay()+6)%7)); }

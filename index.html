@@ -6,7 +6,7 @@
 <title>Muscle Mix</title>
 <link rel="apple-touch-icon" href="muscle-mix-icon-180.png">
 <meta name="apple-mobile-web-app-title" content="Muscle Mix">
-<meta name="mm-version" content="2026-12-23-1">
+<meta name="mm-version" content="2026-12-27-1">
 <link rel="manifest" href="manifest.webmanifest">
 <style>
 :root{--bg:#1C1B17;--panel:#26251f;--line:#3a382f;--gold:#DB9928;--gold-d:rgba(219,153,40,.55);--text:#FAF7F0;--mute:#CDC7B8}
@@ -78,6 +78,16 @@ p{font-size:18px;line-height:1.45;margin:0 0 12px}
 .mhead #move-quick{flex:none}
 .inbadge{font-size:14px;font-weight:700;color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:6px 12px;white-space:nowrap}
 .addrow{gap:12px;padding:8px 10px}
+.ownbox{background:var(--panel);border:1px solid var(--gold);border-radius:14px;padding:4px 16px;margin:4px 0 20px}
+.ownbox[open]{padding-bottom:16px}
+.ownbox summary{display:flex;justify-content:space-between;align-items:center;min-height:48px;cursor:pointer;list-style:none;font-size:20px;font-weight:700;color:var(--gold)}
+.ownbox summary::-webkit-details-marker{display:none}
+.ownbox summary::after{content:" \25BE"}
+.ownbox[open] summary::after{content:" \25B4"}
+.ownbox p{font-size:18px;line-height:1.45;margin:0 0 12px}
+.owntag{display:inline-block;margin:4px 0 0;font-size:13px;font-weight:700;color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:2px 9px;white-space:nowrap}
+.hrow .owntag{margin:0 0 0 8px}
+.ownopen{display:block;background:none;border:0;padding:0;color:inherit;font:inherit;font-size:19px;font-weight:700;text-align:left;cursor:pointer;text-decoration:underline;text-underline-offset:4px}
 .addrow .info{flex:1;min-width:0}
 .addrow .name{font-size:19px;font-weight:700;line-height:1.2}
 .addmore{display:flex;align-items:center;justify-content:center;min-height:60px;width:100%;margin:6px 0 4px;border:2px dashed var(--gold-d);border-radius:16px;background:transparent;color:var(--gold);font:inherit;font-size:18px;font-weight:700;cursor:pointer}
@@ -382,6 +392,8 @@ details.hday[open] summary{margin-bottom:4px}
   var TEAM = false; try{ TEAM = localStorage.getItem(TEAM_KEY) === "1"; }catch(err){}
   (function(){
     if(!COUNTER_CODE || TEAM || location.protocol==="file:") return;
+    /* Store apps run on "localhost", which the counter skips unless told. Their opens show as /app. */
+    if(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) window.goatcounter = {allow_local:true, path:"/app"};
     var sc = document.createElement("script");
     sc.async = true; sc.src = "https://gc.zgo.at/count.js";
     sc.setAttribute("data-goatcounter", "https://"+COUNTER_CODE+".goatcounter.com/count");
@@ -497,7 +509,15 @@ details.hday[open] summary{margin-bottom:4px}
       if(m.main) TARGETS[id] = {main:m.main.slice(), helps:(m.helps||[]).slice()};
     });
     AREAS = d.areas.slice(); SLOT_MORE = d.switchMore.map(function(l){ return l.slice(); }); LIST_REV = d.rev;
+    ownIntoMoves();
   }
+  /* Her own moves: a name she typed. No video, tip or coaching from us. A removed one is only hidden, so her history keeps its name. */
+  function loadOwn(){
+    var x = null; try{ x = JSON.parse(localStorage.getItem("mm_own_v1")); }catch(err){ x = null; }
+    return Array.isArray(x) ? x.filter(goodOwn) : [];
+  }
+  function goodOwn(o){ return !!o && typeof o.id==="string" && /^own-[a-z0-9]{4,30}$/.test(o.id) && typeof o.n==="string" && o.n.length>0 && o.n.length<=40; }
+  function ownIntoMoves(){ loadOwn().forEach(function(o){ MOVES[o.id] = {name:o.n, area:"", set:"own", own:true, hid:!!o.hid}; }); }
   (function(){
     useList(JSON.parse(document.getElementById("mm-moves").textContent));
     var c = null; try{ c = JSON.parse(localStorage.getItem(LIST_KEY)); }catch(err){ c = null; }
@@ -656,8 +676,8 @@ details.hday[open] summary{margin-bottom:4px}
   /* A new day: moves added yesterday go away, and the plan is back to her usual. */
   function rollDay(){ if(state.extrasDay && state.extrasDay !== dayKey(new Date())){ state.extras = []; state.extrasDay = dayKey(new Date()); } }
   function inWorkout(id){ return state.workout.indexOf(id)>=0 || curWorkout().indexOf(id)>=0 || state.extras.indexOf(id)>=0; }
-  function addable(){ var cw = curWorkout(); return Object.keys(MOVES).filter(function(id){ return state.workout.indexOf(id)<0 && cw.indexOf(id)<0; }); }
-  function addExtra(id){ if(!MOVES[id] || inWorkout(id)) return false; state.extras.push(id); saveExtras(); renderWorkouts(); track("add-"+id); return true; }
+  function addable(){ var cw = curWorkout(); return Object.keys(MOVES).filter(function(id){ return !MOVES[id].hid && state.workout.indexOf(id)<0 && cw.indexOf(id)<0; }); }
+  function addExtra(id){ if(!MOVES[id] || inWorkout(id)) return false; state.extras.push(id); saveExtras(); renderWorkouts(); track(MOVES[id].own ? "add-own" : "add-"+id); return true; }
   function removeExtra(id){ var k = state.extras.indexOf(id); if(k<0) return false; state.extras.splice(k,1); if(isDone(id)) unmarkDone(id); saveExtras(); renderWorkouts(); return true; }
   state.extras = loadExtras();
   state.today = loadToday();
@@ -679,7 +699,7 @@ details.hday[open] summary{margin-bottom:4px}
     return out;
   }
   function saveWeights(){ try{ localStorage.setItem("mm_weights_v1", JSON.stringify(state.weights)); }catch(err){} syncSoon(); }
-  function hasWeight(id){ return MOVES[id] && MOVES[id].set==="gym"; }
+  function hasWeight(id){ return MOVES[id] && (MOVES[id].set==="gym" || MOVES[id].set==="own"); }
   function fmtW(n){ return String(Math.round(n*10)/10); }
   function snapshotWeights(ids){ var o = {}; ids.forEach(function(id){ if(state.weights[id]) o[id] = state.weights[id].w; }); return o; }
   /* Today's entry in her history. Made the first time she checks off a move or enters a weight today. */
@@ -715,7 +735,9 @@ details.hday[open] summary{margin-bottom:4px}
     saveLog(); return false;
   }
   function weightToday(id){ var e = todayEntry(false); return (e && typeof e.w[id]==="number") ? e.w[id] : null; }
-  function finishedToast(){ toast("That's today's workout done. Nice work."); track("done"); setTimeout(maybeOfferSave, 900); }
+  function finishedToast(){ toast("That's today's workout done. Nice work."); track("done");
+    try{ if(!localStorage.getItem("mm_first_done")){ localStorage.setItem("mm_first_done","1"); if(state.log.length<=1) track("first-done"); } }catch(err){}
+    setTimeout(maybeOfferSave, 900); }
   function weightBtn(id){
     if(!hasWeight(id)) return '';
     var v = state.weights[id], t = weightToday(id);
@@ -733,7 +755,7 @@ details.hday[open] summary{margin-bottom:4px}
       + '<input class="winput" id="wi-'+id+'" type="number" inputmode="decimal" min="0" step="any" value="'+(v?fmtW(v.w):'')+'" placeholder="0" aria-label="Weight">'
       + '<button class="wstep" data-wstep="5" data-for="'+id+'" aria-label="5 more">+5</button>'
       + '<button class="wdone" data-wsave="'+id+'">Done</button></div>'
-      + '<p class="note">It saves as you type. Use the number on the machine. When you can do 12 reps on all three sets, go up to a weight where 8 is a challenge, and repeat.</p></div>';
+      + '<p class="note">'+(MOVES[id].own ? 'It saves as you type.' : 'It saves as you type. Use the number on the machine. When you can do 12 reps on all three sets, go up to a weight where 8 is a challenge, and repeat.')+'</p></div>';
   }
   function weekCount(){
     var now = new Date(), start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay()+6)%7));
@@ -750,6 +772,7 @@ details.hday[open] summary{margin-bottom:4px}
 
   function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
   
+  function ownTag(id){ return MOVES[id] && MOVES[id].own ? '<span class="owntag">Added by you</span>' : ''; }
   function moveRow(id,from,small){
     return '<button class="row" data-move="'+id+'" data-from="'+from+'"><div class="info"><div class="name">'+esc(MOVES[id].name)+'</div></div><div class="chev">&rsaquo;</div></button>';
   }
@@ -759,7 +782,7 @@ details.hday[open] summary{margin-bottom:4px}
   }
   function homeRow(id, extra){
     return '<div class="mcard'+(isDone(id)?' done':'')+'">' + checkBtn(id)
-      + '<button class="row" data-move="'+id+'" data-from="workouts"><div class="info"><div class="name">'+esc(MOVES[id].name)+'</div></div><div class="chev">&rsaquo;</div></button>'
+      + '<button class="row" data-move="'+id+'" data-from="workouts"><div class="info"><div class="name">'+esc(MOVES[id].name)+'</div>'+ownTag(id)+'</div><div class="chev">&rsaquo;</div></button>'
       + weightBtn(id) + (extra ? '<button class="xbtn" data-remove="'+id+'" aria-label="Take '+esc(MOVES[id].name)+' off today">&times;</button>' : '')
       + '</div>' + weightPanel(id);
   }
@@ -784,7 +807,7 @@ details.hday[open] summary{margin-bottom:4px}
     var rest = state.extras.filter(function(x){ return !placed[x]; });
     if(rest.length){ h += '<div class="grp">More</div>'; rest.forEach(function(x){ h += homeRow(x, true); }); }
     h += '<p class="prog" style="margin-top:14px">'+weekLine()+'</p>';
-    if(addable().some(function(id){ return state.extras.indexOf(id)<0; })) h += '<button class="addmore" data-addmore="1">Add a move for today</button>';
+    h += '<button class="addmore" data-addmore="1">Add a move for today</button>';
     if(!sameAsDefault() || state.extras.length) h += '<div class="askline"><button class="asklink" data-reset="1">Back to the starting workout</button></div>';
     $("s-workouts").innerHTML = h;
     if(typeof renderProfile==="function") renderProfile();
@@ -841,6 +864,13 @@ details.hday[open] summary{margin-bottom:4px}
   function renderLibrary(){
     var h = '<div class="section-label">Moms &amp; Machines</div>';
     h += '<div class="seg">'+LIBMODES.map(function(m){return '<button data-mode="'+m[0]+'" class="'+(state.libMode===m[0]?"on":"")+'">'+m[1]+'</button>';}).join("")+'</div>';
+    h += ownBox("lib", false);
+    var mine = Object.keys(MOVES).filter(function(id){ return MOVES[id].own && !MOVES[id].hid; });
+    if(mine.length){
+      h += '<div class="group"><h3>Your moves</h3>';
+      mine.forEach(function(id){ h += '<button class="row" data-move="'+id+'" data-from="library"><div class="info"><div class="name">'+esc(MOVES[id].name)+'</div>'+ownTag(id)+'</div><div class="chev">&rsaquo;</div></button>'; });
+      h += '</div>';
+    }
     function libRow(id){ return '<button class="row" data-move="'+id+'" data-from="library"><img class="vthumb" src="https://i.ytimg.com/vi/'+MOVES[id].url+'/mqdefault.jpg" alt="" width="56" height="56" loading="lazy" onerror="this.style.display=\'none\'"><div class="info"><div class="name">'+esc(MOVES[id].name)+'</div></div><div class="chev">&rsaquo;</div></button>'; }
     if(state.libMode==="gym"){
       AREAS.forEach(function(area){
@@ -976,6 +1006,7 @@ details.hday[open] summary{margin-bottom:4px}
   }
   function openMove(id, from){
     var m = MOVES[id]; if(!m) return;
+    if(m.own){ openOwn(id, from); return; }
     track("move-"+id);
     var scr = $("s-"+from);
     state.scroll[from] = scr.scrollTop;
@@ -1208,17 +1239,30 @@ function stepsHtml(){
   }
   function addRow(id){
     var on = state.extras.indexOf(id)>=0;
-    return '<div class="optcard addrow"><img class="vthumb" src="https://i.ytimg.com/vi/'+MOVES[id].url+'/mqdefault.jpg" alt="" width="56" height="56" loading="lazy" onerror="this.style.display=\'none\'">'
-      + '<div class="info"><div class="name">'+esc(MOVES[id].name)+'</div></div>'
+    return '<div class="optcard addrow">'+(MOVES[id].own ? '' : '<img class="vthumb" src="https://i.ytimg.com/vi/'+MOVES[id].url+'/mqdefault.jpg" alt="" width="56" height="56" loading="lazy" onerror="this.style.display=\'none\'">')
+      + '<div class="info">'+(MOVES[id].own ? '<button class="ownopen" data-ownopen="'+id+'">'+esc(MOVES[id].name)+'</button>'+ownTag(id) : '<div class="name">'+esc(MOVES[id].name)+'</div>')+'</div>'
       + (on ? '<button class="addbtn on" data-remove="'+id+'" data-list="1" aria-label="Remove '+esc(MOVES[id].name)+'">Added &#10003;</button>'
                 : '<button class="addbtn" data-add="'+id+'" aria-label="Add '+esc(MOVES[id].name)+'">+ Add</button>')
       + '</div>';
+  }
+  var ownBoxOpen = null;
+  /* One box in two places: the add list and the Library page. One name, two choices: log it herself, or ask us to teach it. */
+  function ownBox(w, open){
+    return '<details class="ownbox" id="own-box-'+w+'"'+(open?' open':'')+'><summary>Add or request a move</summary>'
+      + '<p>We add moves as we film them, with our moms learning right alongside you, so some are still missing. Thanks for being patient.</p>'
+      + '<p>Add one you\'re comfortable doing and track your weight, or tell us one you\'d like us to teach. We\'d love to know what to film next.</p>'
+      + '<input class="ainput" id="own-name-'+w+'" data-ownname="'+w+'" type="text" maxlength="40" autocomplete="off" placeholder="Name of the move" aria-label="Name of the move">'
+      + '<p class="aerr" id="own-err-'+w+'" role="alert"></p><button class="abtn alt" data-ownadd="'+w+'">Add my move</button><button class="abtn alt" data-ownask="'+w+'">Ask us to film it</button></details>';
   }
   function showAddList(){
     var o = $("overlay"), keep = o.classList.contains("on") ? o.scrollTop : 0;
     var h = '<button class="back" id="ov-back">&lsaquo; Back to workout</button><h2>Add a move for today</h2>'
       + '<p>Tap Add to put a move in today\'s workout. It goes under its body part. Tomorrow you\'re back to your three.</p>';
     var ids = addable();
+    var mine = ids.filter(function(id){ return MOVES[id].own; });
+    /* Open until she has a move of her own, then it folds to one line so the filmed moves come first. */
+    h += ownBox("list", ownBoxOpen===null ? !mine.length : ownBoxOpen);
+    if(mine.length){ h += '<div class="group"><h3>Your moves</h3>'; mine.forEach(function(id){ h += addRow(id); }); h += '</div>'; }
     AREAS.forEach(function(area){
       var list = ids.filter(function(id){ return MOVES[id].set==="gym" && MOVES[id].area===area; });
       if(!list.length) return;
@@ -1235,6 +1279,7 @@ function stepsHtml(){
     });
     h += '<button class="link solid" id="ov-done">Done</button>';
     openOverlay(h);
+    $("own-box-list").querySelector("summary").addEventListener("click", function(){ ownBoxOpen = !$("own-box-list").open; });
     o.scrollTop = keep;
     $("ov-back").addEventListener("click", closeOverlay);
     $("ov-done").addEventListener("click", closeOverlay);
@@ -1262,6 +1307,114 @@ function stepsHtml(){
       }
     }
   });
+  function saveOwn(list){ try{ localStorage.setItem("mm_own_v1", JSON.stringify(list)); }catch(err){} ownIntoMoves(); renderLibrary(); syncSoon(); }
+  function cleanName(s){ return String(s).replace(/\s+/g," ").trim().slice(0,40).trim(); }
+  function sameName(name, skip){ var k = name.toLowerCase(); return Object.keys(MOVES).filter(function(id){ return id!==skip && MOVES[id].name.toLowerCase()===k; })[0]; }
+  function addOwnTyped(w){
+    var name = cleanName($("own-name-"+w).value);
+    if(!name){ $("own-err-"+w).textContent = "Type the name of the move first."; return; }
+    var id = sameName(name), list = loadOwn();
+    $("own-name-"+w).blur();
+    if(!id){ id = "own-"+Date.now().toString(36)+Math.floor(Math.random()*1296).toString(36); list.push({id:id, n:name, t:Date.now()}); saveOwn(list); }
+    else if(MOVES[id].hid){ list.forEach(function(o){ if(o.id===id){ delete o.hid; o.t = Date.now(); } }); saveOwn(list); }
+    var added = addExtra(id);
+    if(w==="list"){ ownBoxOpen = null; showAddList(); } else renderLibrary();
+    toast(added ? MOVES[id].name+" added for today" : MOVES[id].name+" is already in your workout");
+  }
+  function askTyped(w){
+    var name = cleanName($("own-name-"+w).value), id = sameName(name);
+    if(!name){ $("own-err-"+w).textContent = "Type the name of the move first."; return; }
+    if(id && !MOVES[id].own){ $("own-err-"+w).textContent = "We already teach that one. It's on the list."; return; }
+    $("own-err-"+w).textContent = ""; $("own-name-"+w).value = ""; $("own-name-"+w).blur();
+    filmAsk(name);
+  }
+  document.addEventListener("keydown", function(e){
+    if(e.key==="Enter" && e.target.getAttribute && e.target.getAttribute("data-ownname")) addOwnTyped(e.target.getAttribute("data-ownname"));
+  });
+  /* Her move's page: name, label, her weights, rename, remove, and the ask to film it. */
+  function openOwn(id, from){
+    var m = MOVES[id], v = state.weights[id];
+    var fromList = from === "list";
+    /* The page takes over the list's history step: a back and a new step at once would confuse the browser. */
+    if(fromList){ $("overlay").classList.remove("on"); $("overlay").innerHTML = ""; from = "workouts"; }
+    track("move-own");
+    state.scroll[from] = $("s-"+from).scrollTop; state.openFrom = from;
+    var days = state.log.slice().filter(function(e){ return Array.isArray(e.m) && e.m.indexOf(id)>=0; }).sort(function(a,b){ return a.d<b.d?1:-1; }).slice(0,8);
+    var h = '<button class="back" id="back-btn">&lsaquo; Back to '+(from==="library"?"library":"workout")+'</button>'
+      + '<div class="mhead"><h2>'+esc(m.name)+'</h2>'+(m.hid ? '' : '<span id="move-quick">'+moveQuick(id)+'</span>')+'</div>'+ownTag(id)
+      + '<div class="lab">Your weight</div><p class="big">'+(v ? fmtW(v.w) : 'None yet')+'</p>';
+    if(days.length){
+      h += '<div class="lab">Your history</div><div class="hday">';
+      days.forEach(function(e){ var d = parseDay(e.d); h += '<p class="hrow"><span>'+DAYS[d.getDay()]+', '+MONTHS[d.getMonth()]+' '+d.getDate()+'</span><b>'+(e.w && e.w[id] ? fmtW(e.w[id]) : '&ndash;')+'</b></p>'; });
+      h += '</div>';
+    }
+    if(!m.hid){
+      h += '<button class="link" data-film="'+id+'" style="margin-top:18px">Ask us to film it</button>'
+        + '<div id="move-actions">'+moveActions(id)+'</div>'
+        + '<div class="askline"><button class="asklink" data-ownrename="'+id+'">Rename</button></div>'
+        + '<div class="askline"><button class="asklink" data-ownremove="'+id+'">Remove from my moves</button></div>';
+    }
+    $("move").innerHTML = h;
+    if(!$("move").classList.contains("on") && !fromList) pushLayer();
+    $("move").classList.add("on"); $("move").scrollTop = 0;
+    $("back-btn").addEventListener("click", closeMove);
+  }
+  function showRename(id){
+    openOverlay('<button class="back" id="ov-back">&lsaquo; Back</button><div class="abox"><h2>Rename</h2>'
+      + '<input class="ainput" id="own-new" type="text" maxlength="40" autocomplete="off" aria-label="Name of your move" value="'+esc(MOVES[id].name)+'">'
+      + '<p class="aerr" id="own-err" role="alert"></p><button class="abtn" id="own-save">Save</button></div>');
+    $("ov-back").addEventListener("click", closeOverlay);
+    var go = function(){
+      var name = cleanName($("own-new").value);
+      if(!name){ $("own-err").textContent = "Type the name of your move first."; return; }
+      if(sameName(name, id)){ $("own-err").textContent = "You already have a move with that name."; return; }
+      var list = loadOwn(); list.forEach(function(o){ if(o.id===id){ o.n = name; o.t = Date.now(); } }); saveOwn(list);
+      closeOverlay(); renderWorkouts(); openOwn(id, state.openFrom || "workouts"); toast("Saved");
+    };
+    $("own-save").addEventListener("click", go);
+    $("own-new").addEventListener("keydown", function(e){ if(e.key==="Enter") go(); });
+  }
+  /* Close the question and the move page in one step back. */
+  function closeBoth(){
+    var n = Math.min(hist, 2);
+    $("overlay").classList.remove("on"); $("overlay").innerHTML = "";
+    $("move").classList.remove("on"); $("move").innerHTML = ""; state.openFrom = null;
+    if(n){ hist -= n; ignorePop++; try{ history.go(-n); }catch(err){ ignorePop--; } }
+  }
+  function showOwnRemove(id){
+    openOverlay('<button class="back" id="ov-back">&lsaquo; Back</button><div class="abox"><h2>Remove '+esc(MOVES[id].name)+'?</h2>'
+      + '<p>Your past workouts keep it in your history.</p>'
+      + '<button class="abtn alt" id="own-yes">Remove</button><button class="abtn" id="own-no">Keep it</button></div>');
+    $("ov-back").addEventListener("click", closeOverlay); $("own-no").addEventListener("click", closeOverlay);
+    $("own-yes").addEventListener("click", function(){
+      var name = MOVES[id].name, list = loadOwn(); list.forEach(function(o){ if(o.id===id){ o.hid = 1; o.t = Date.now(); } }); saveOwn(list);
+      var k = state.extras.indexOf(id); if(k>=0){ state.extras.splice(k,1); saveExtras(); }
+      closeBoth(); renderWorkouts(); toast(name+" removed");
+    });
+  }
+  document.addEventListener("click", function(e){
+    if(!e.target.closest) return;
+    var el = e.target.closest("[data-ownopen],[data-ownrename],[data-ownremove],[data-film],[data-ownadd],[data-ownask]"); if(!el) return;
+    if(el.hasAttribute("data-ownopen")) openOwn(el.getAttribute("data-ownopen"), "list");
+    else if(el.hasAttribute("data-ownrename")) showRename(el.getAttribute("data-ownrename"));
+    else if(el.hasAttribute("data-ownremove")) showOwnRemove(el.getAttribute("data-ownremove"));
+    else if(el.hasAttribute("data-ownadd")) addOwnTyped(el.getAttribute("data-ownadd"));
+    else if(el.hasAttribute("data-ownask")) askTyped(el.getAttribute("data-ownask"));
+    else filmAsk(MOVES[el.getAttribute("data-film")].name);
+  });
+  /* Sends the move's name and nothing else: no account token goes with it. One request per move from each phone. */
+  var FILM_ON = true;
+  function filmAsked(){ var x = null; try{ x = JSON.parse(localStorage.getItem("mm_asked_v1")); }catch(err){ x = null; } return Array.isArray(x) ? x : []; }
+  function filmAsk(name){
+    var key = name.toLowerCase(), list = filmAsked();
+    if(list.indexOf(key)>=0){ toast("You already asked for that one. It's on our list."); return; }
+    if(!FILM_ON){ toast("Got it. We film the most requested moves first. (Preview, nothing was sent.)"); return; }
+    sb("/rest/v1/film_requests", "POST", {move:name}, undefined, {"Prefer":"return=minimal"}).then(function(r){
+      if(!r.ok){ toast(netMsg(r)); return; }
+      list = filmAsked(); list.push(key); try{ localStorage.setItem("mm_asked_v1", JSON.stringify(list.slice(-200))); }catch(err){}
+      track("film-ask"); toast("Got it. We film the most requested moves first.");
+    }).catch(function(){ toast(netMsg(null)); });
+  }
   var MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"], DAYS = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
   function parseDay(k){ var a = k.split("-"); return new Date(+a[0], +a[1]-1, +a[2]); }
   function weekStart(d){ return new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay()+6)%7)); }
@@ -1299,7 +1452,7 @@ function stepsHtml(){
     log.forEach(function(e){
       var d = parseDay(e.d), ws = weekStart(d), wk = dayKey(ws);
       if(wk!==cur){ cur = wk; h += '<div class="lab">'+(wk===thisWk?'This week':(wk===lastWk?'Last week':'Week of '+MONTHS[ws.getMonth()]+' '+ws.getDate()))+'</div>'; }
-      var parts = (Array.isArray(e.m)?e.m:[]).filter(function(id){ return MOVES[id]; }).map(function(id){ return '<p class="hrow"><span>'+esc(MOVES[id].name)+'</span><b>'+(e.w && e.w[id] ? fmtW(e.w[id]) : '&ndash;')+'</b></p>'; });
+      var parts = (Array.isArray(e.m)?e.m:[]).filter(function(id){ return MOVES[id]; }).map(function(id){ return '<p class="hrow"><span>'+esc(MOVES[id].name)+ownTag(id)+'</span><b>'+(e.w && e.w[id] ? fmtW(e.w[id]) : '&ndash;')+'</b></p>'; });
       var wn = (Array.isArray(e.m)?e.m:[]).filter(function(id){ return MOVES[id]; }).length;
       h += '<details class="hday"'+(shown<2?' open':'')+'><summary><span class="hd">'+DAYS[d.getDay()]+', '+MONTHS[d.getMonth()]+' '+d.getDate()+'</span><span class="hct">'+(wn?wn+(wn===1?' move':' moves'):'Done')+'</span></summary>'+(parts.length?parts.join(''):'<p>Workout done</p>')+'</details>';
       shown++;
@@ -1429,6 +1582,15 @@ function stepsHtml(){
       var w = row.workout, okw = Array.isArray(w) && w.length===DEFAULT_WORKOUT.length && w.every(function(id,i){ return typeof id==="string" && MOVES[id] && MOVES[id].set==="gym" && w.indexOf(id)===i; });
       if(okw) state.workout = w.slice();
     }
+    var mineOwn = loadOwn(), at = {};
+    mineOwn.forEach(function(o,i){ at[o.id] = i; });
+    (Array.isArray(row.own_moves)?row.own_moves:[]).forEach(function(o){
+      if(!goodOwn(o)) return;
+      if(!(o.id in at)){ at[o.id] = mineOwn.length; mineOwn.push(o); }
+      else if((o.t||0) > (mineOwn[at[o.id]].t||0)) mineOwn[at[o.id]] = o;
+    });
+    try{ localStorage.setItem("mm_own_v1", JSON.stringify(mineOwn)); }catch(err){}
+    ownIntoMoves();
     var byDay = {};
     (Array.isArray(row.log)?row.log:[]).forEach(function(e){ if(e && typeof e.d==="string" && /^\d{4}-\d{2}-\d{2}$/.test(e.d)) byDay[e.d] = e; });
     state.log.forEach(function(e){ byDay[e.d] = e; });
@@ -1447,7 +1609,7 @@ function stepsHtml(){
   function pushNow(){
     return freshToken().then(function(t){
       return sb("/rest/v1/app_data?on_conflict=user_id", "POST",
-        {user_id:auth.uid, workout:state.workout, extras:state.extras, log:state.log.slice(-400), weights:state.weights, marketing_ok:auth.tips===true, updated_at:new Date().toISOString()},
+        {user_id:auth.uid, workout:state.workout, extras:state.extras, log:state.log.slice(-400), weights:state.weights, own_moves:loadOwn(), marketing_ok:auth.tips===true, updated_at:new Date().toISOString()},
         t, {"Prefer":"resolution=merge-duplicates,return=minimal"});
     });
   }
@@ -1457,7 +1619,7 @@ function stepsHtml(){
     if(!auth) return Promise.resolve(false);
     lastSync = Date.now();
     return freshToken().then(function(t){
-      return sb("/rest/v1/app_data?select=workout,extras,log,weights,marketing_ok&user_id=eq."+encodeURIComponent(auth.uid), "GET", undefined, t);
+      return sb("/rest/v1/app_data?select=workout,extras,log,weights,own_moves,marketing_ok&user_id=eq."+encodeURIComponent(auth.uid), "GET", undefined, t);
     }).then(function(r){
       if(!r.ok) throw new Error("pull-failed");
       mergeFromAccount(Array.isArray(r.data) ? r.data[0] : null);
@@ -1502,7 +1664,7 @@ function stepsHtml(){
   function remindPaused(now){ return !!(state.remind.pause && state.remind.pause >= dayKey(now||new Date())); }
   /* Line one: her workout as it stands today, so a swapped machine shows up in the next reminder. */
   function remindWorkoutLine(when){
-    var names = state.workout.concat(state.extras).map(function(id){ return MOVES[id] ? MOVES[id].name.toLowerCase() : ""; }).filter(Boolean);
+    var names = state.workout.concat(state.extras).map(function(id){ return (MOVES[id] && !MOVES[id].own) ? MOVES[id].name.toLowerCase() : ""; }).filter(Boolean);
     return (when==="eve" ? "Tomorrow: " : "Today: ") + names.join(", ") + ". Three sets each.";
   }
   /* Line two: one tip, chosen by weeks since she set her reminders. Weeks 1-2 soreness, then the pool in turn. */
@@ -1691,6 +1853,7 @@ function stepsHtml(){
     }).catch(function(){});
   }
   function showTipsQuestion(){
+    track("tips-shown");
     openOverlay('<div class="abox"><h2>Your workouts are saved.</h2>'
       + '<p>Want a short training tip by email each week as you get started? Now and then we may also send a note about what we make.</p>'
       + '<div class="apair"><button class="abtn alt" id="a-yes">Yes, send me tips</button><button class="abtn alt" id="a-no">No thanks</button></div>'
