@@ -6,7 +6,7 @@
 <title>Muscle Mix</title>
 <link rel="apple-touch-icon" href="muscle-mix-icon-180.png">
 <meta name="apple-mobile-web-app-title" content="Muscle Mix">
-<meta name="mm-version" content="2026-12-27-2">
+<meta name="mm-version" content="2026-12-27-3">
 <link rel="manifest" href="manifest.webmanifest">
 <style>
 :root{--bg:#1C1B17;--panel:#26251f;--line:#3a382f;--gold:#DB9928;--gold-d:rgba(219,153,40,.55);--text:#FAF7F0;--mute:#CDC7B8}
@@ -1815,9 +1815,10 @@ function stepsHtml(){
   function showCodeEntry(em){
     openOverlay('<button class="back" id="ov-back">&lsaquo; Back</button><div class="abox"><h2>Check your email</h2>'
       + '<p>We sent a 6-digit code to '+esc(em)+'.</p>'
-      + '<input class="ainput code" id="a-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" aria-label="6-digit code">'
+      + '<input class="ainput code" id="a-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="20" placeholder="000000" aria-label="6-digit code">'
       + '<p class="aerr" id="a-err" role="alert"></p>'
-      + '<button class="abtn" id="a-in">Sign in</button>'
+      + '<p class="note" id="a-busy" role="status" style="text-align:center;margin:0 0 12px"></p>'
+      + '<button class="abtn" id="a-in" style="display:none">Try again</button>'
       + '<p class="note">Don\'t see it? Check your Updates or Spam folder.</p>'
       + '<div class="alinks"><button class="asklink" id="a-again">Send a new code</button><button class="asklink" id="a-other">Use a different email</button></div></div>');
     $("ov-back").addEventListener("click", closeOverlay);
@@ -1827,10 +1828,14 @@ function stepsHtml(){
       sb("/auth/v1/otp", "POST", {email:em, create_user:true}).then(function(r){ a.disabled = false; $("a-err").textContent = r.ok ? "" : netMsg(r); if(r.ok) toast("New code sent"); })
         .catch(function(){ a.disabled = false; $("a-err").textContent = netMsg(null); });
     });
+    /* The sixth digit signs her in. The button only shows when the connection failed, to send the same code again. */
+    var box = $("a-code"), b = $("a-in"), errEl = $("a-err"), busyEl = $("a-busy"), busy = false;
+    var stop = function(msg, retry){ busy = false; box.readOnly = false; busyEl.textContent = ""; errEl.textContent = msg; b.style.display = retry ? "" : "none"; };
     var go = function(){
-      var code = $("a-code").value.replace(/\D/g,"");
-      if(code.length!==6){ $("a-err").textContent = "Type the 6 digits from the email."; return; }
-      var b = $("a-in"); b.disabled = true; b.textContent = "Signing in...";
+      var code = box.value.replace(/\D/g,"");
+      if(busy) return;
+      if(code.length!==6){ errEl.textContent = "Type the 6 digits from the email."; return; }
+      busy = true; box.readOnly = true; b.style.display = "none"; errEl.textContent = ""; busyEl.textContent = "Signing in...";
       sb("/auth/v1/verify", "POST", {type:"email", email:em, token:code}).then(function(r){
         if(r.ok && r.data && r.data.access_token){
           takeSession(r.data); track("signed-in");
@@ -1839,13 +1844,17 @@ function stepsHtml(){
             if(auth && !auth.asked) showTipsQuestion(); else { closeOverlay(); toast("Your workouts are saved"); }
           });
         }
-        b.disabled = false; b.textContent = "Sign in";
-        $("a-err").textContent = (r.status===429) ? netMsg(r) : "That code did not work. Check it, or send a new one.";
-      }).catch(function(){ b.disabled = false; b.textContent = "Sign in"; $("a-err").textContent = netMsg(null); });
+        if(r.status===429 || r.status>=500){ stop(netMsg(r), true); return; }
+        stop("That code did not work. Check it, or send a new one.", false); box.value = ""; try{ box.focus(); }catch(err){}
+      }).catch(function(){ stop(netMsg(null), true); });
     };
-    $("a-in").addEventListener("click", go);
-    $("a-code").addEventListener("input", function(){ var v = this.value.replace(/\D/g,"").slice(0,6); if(v!==this.value) this.value = v; });
-    $("a-code").addEventListener("keydown", function(e){ if(e.key==="Enter") go(); });
+    b.addEventListener("click", go);
+    box.addEventListener("input", function(){
+      if(busy) return;
+      var v = box.value.replace(/\D/g,"").slice(0,6); if(v!==box.value) box.value = v;
+      if(v.length===6) go(); else { b.style.display = "none"; if(v) errEl.textContent = ""; }
+    });
+    box.addEventListener("keydown", function(e){ if(e.key==="Enter") go(); });
     try{ $("a-code").focus(); }catch(err){}
   }
   function setTips(on){
