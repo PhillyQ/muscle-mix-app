@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex">
 <link rel="apple-touch-icon" href="muscle-mix-icon-180.png">
 <meta name="apple-mobile-web-app-title" content="Muscle Mix">
-<meta name="mm-version" content="preview-own-2">
+<meta name="mm-version" content="preview-own-3">
 <style>
 :root{--bg:#1C1B17;--panel:#26251f;--line:#3a382f;--gold:#DB9928;--gold-d:rgba(219,153,40,.55);--text:#FAF7F0;--mute:#CDC7B8}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -1249,8 +1249,8 @@ function stepsHtml(){
     var mine = ids.filter(function(id){ return MOVES[id].own; });
     /* Open until she has a move of her own, then it folds to one line so the filmed moves come first. */
     h += '<details class="ownbox" id="own-box"'+((ownBoxOpen===null ? !mine.length : ownBoxOpen)?' open':'')+'><summary>Add your own move</summary>'
-      + '<p>This list only has moves we\'ve filmed, so some are still missing. We\'re taking our time to teach each one well, with our moms learning right alongside you. Thanks for being patient.</p>'
-      + '<p>For now, if you already know a move and feel comfortable doing it, add it here and track your weight.</p>'
+      + '<p>We add moves as we film them, with our moms learning right alongside you, so some are still missing. Thanks for being patient.</p>'
+      + '<p>For now, if there\'s a move you\'re comfortable doing, add it here and track your weight.</p>'
       + '<input class="ainput" id="own-name" type="text" maxlength="40" autocomplete="off" placeholder="Name of your move" aria-label="Name of your move">'
       + '<p class="aerr" id="own-err" role="alert"></p><button class="abtn alt" id="own-add">Add my move</button></details>';
     if(mine.length){ h += '<div class="group"><h3>Your moves</h3>'; mine.forEach(function(id){ h += addRow(id); }); h += '</div>'; }
