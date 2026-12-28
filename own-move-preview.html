@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex">
 <link rel="apple-touch-icon" href="muscle-mix-icon-180.png">
 <meta name="apple-mobile-web-app-title" content="Muscle Mix">
-<meta name="mm-version" content="preview-own-1">
+<meta name="mm-version" content="preview-own-2">
 <style>
 :root{--bg:#1C1B17;--panel:#26251f;--line:#3a382f;--gold:#DB9928;--gold-d:rgba(219,153,40,.55);--text:#FAF7F0;--mute:#CDC7B8}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -78,6 +78,13 @@ p{font-size:18px;line-height:1.45;margin:0 0 12px}
 .mhead #move-quick{flex:none}
 .inbadge{font-size:14px;font-weight:700;color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:6px 12px;white-space:nowrap}
 .addrow{gap:12px;padding:8px 10px}
+.ownbox{background:var(--panel);border:1px solid var(--gold);border-radius:14px;padding:4px 16px;margin:4px 0 20px}
+.ownbox[open]{padding-bottom:16px}
+.ownbox summary{display:flex;justify-content:space-between;align-items:center;min-height:48px;cursor:pointer;list-style:none;font-size:20px;font-weight:700;color:var(--gold)}
+.ownbox summary::-webkit-details-marker{display:none}
+.ownbox summary::after{content:" \25BE"}
+.ownbox[open] summary::after{content:" \25B4"}
+.ownbox p{font-size:18px;line-height:1.45;margin:0 0 12px}
 .owntag{display:inline-block;margin:4px 0 0;font-size:13px;font-weight:700;color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:2px 9px;white-space:nowrap}
 .hrow .owntag{margin:0 0 0 8px}
 .ownopen{display:block;background:none;border:0;padding:0;color:inherit;font:inherit;font-size:19px;font-weight:700;text-align:left;cursor:pointer;text-decoration:underline;text-underline-offset:4px}
@@ -1233,11 +1240,20 @@ function stepsHtml(){
                 : '<button class="addbtn" data-add="'+id+'" aria-label="Add '+esc(MOVES[id].name)+'">+ Add</button>')
       + '</div>';
   }
+  var ownBoxOpen = null;
   function showAddList(){
     var o = $("overlay"), keep = o.classList.contains("on") ? o.scrollTop : 0;
     var h = '<button class="back" id="ov-back">&lsaquo; Back to workout</button><h2>Add a move for today</h2>'
       + '<p>Tap Add to put a move in today\'s workout. It goes under its body part. Tomorrow you\'re back to your three.</p>';
     var ids = addable();
+    var mine = ids.filter(function(id){ return MOVES[id].own; });
+    /* Open until she has a move of her own, then it folds to one line so the filmed moves come first. */
+    h += '<details class="ownbox" id="own-box"'+((ownBoxOpen===null ? !mine.length : ownBoxOpen)?' open':'')+'><summary>Add your own move</summary>'
+      + '<p>This list only has moves we\'ve filmed, so some are still missing. We\'re taking our time to teach each one well, with our moms learning right alongside you. Thanks for being patient.</p>'
+      + '<p>For now, if you already know a move and feel comfortable doing it, add it here and track your weight.</p>'
+      + '<input class="ainput" id="own-name" type="text" maxlength="40" autocomplete="off" placeholder="Name of your move" aria-label="Name of your move">'
+      + '<p class="aerr" id="own-err" role="alert"></p><button class="abtn alt" id="own-add">Add my move</button></details>';
+    if(mine.length){ h += '<div class="group"><h3>Your moves</h3>'; mine.forEach(function(id){ h += addRow(id); }); h += '</div>'; }
     AREAS.forEach(function(area){
       var list = ids.filter(function(id){ return MOVES[id].set==="gym" && MOVES[id].area===area; });
       if(!list.length) return;
@@ -1252,13 +1268,9 @@ function stepsHtml(){
       list.forEach(function(id){ h += addRow(id); });
       h += '</div>';
     });
-    var mine = ids.filter(function(id){ return MOVES[id].own; });
-    if(mine.length){ h += '<div class="group"><h3>Your moves</h3>'; mine.forEach(function(id){ h += addRow(id); }); h += '</div>'; }
-    h += '<div class="group abox"><h3>Not on the list?</h3>'
-      + '<input class="ainput" id="own-name" type="text" maxlength="40" autocomplete="off" placeholder="Name of your move" aria-label="Name of your move">'
-      + '<p class="aerr" id="own-err" role="alert"></p><button class="abtn alt" id="own-add">Add my move</button></div>';
     h += '<button class="link solid" id="ov-done">Done</button>';
     openOverlay(h);
+    $("own-box").querySelector("summary").addEventListener("click", function(){ ownBoxOpen = !$("own-box").open; });
     $("own-add").addEventListener("click", addOwnTyped);
     $("own-name").addEventListener("keydown", function(e){ if(e.key==="Enter") addOwnTyped(); });
     o.scrollTop = keep;
@@ -1299,6 +1311,7 @@ function stepsHtml(){
     else if(MOVES[id].hid){ list.forEach(function(o){ if(o.id===id){ delete o.hid; o.t = Date.now(); } }); saveOwn(list); }
     $("own-name").blur();
     var added = addExtra(id);
+    ownBoxOpen = null;
     showAddList();
     toast(added ? MOVES[id].name+" added for today" : MOVES[id].name+" is already in your workout");
   }
