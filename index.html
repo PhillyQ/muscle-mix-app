@@ -6,7 +6,7 @@
 <title>Muscle Mix</title>
 <link rel="apple-touch-icon" href="muscle-mix-icon-180.png">
 <meta name="apple-mobile-web-app-title" content="Muscle Mix">
-<meta name="mm-version" content="2026-12-27-1">
+<meta name="mm-version" content="2026-12-27-2">
 <link rel="manifest" href="manifest.webmanifest">
 <style>
 :root{--bg:#1C1B17;--panel:#26251f;--line:#3a382f;--gold:#DB9928;--gold-d:rgba(219,153,40,.55);--text:#FAF7F0;--mute:#CDC7B8}
@@ -861,10 +861,12 @@ details.hday[open] summary{margin-bottom:4px}
     scr.scrollTop = 0;
   }
 
-  function renderLibrary(){
+  function renderLibrary(keepBox){
     var h = '<div class="section-label">Moms &amp; Machines</div>';
     h += '<div class="seg">'+LIBMODES.map(function(m){return '<button data-mode="'+m[0]+'" class="'+(state.libMode===m[0]?"on":"")+'">'+m[1]+'</button>';}).join("")+'</div>';
-    h += ownBox("lib", false);
+    /* A redraw (her account finishing a sync) must not close the box or wipe what she is typing. */
+    var was = $("own-box-lib"), typed = $("own-name-lib") ? $("own-name-lib").value : "", typing = document.activeElement === $("own-name-lib") && !!typed;
+    h += ownBox("lib", keepBox && !!was && was.open);
     var mine = Object.keys(MOVES).filter(function(id){ return MOVES[id].own && !MOVES[id].hid; });
     if(mine.length){
       h += '<div class="group"><h3>Your moves</h3>';
@@ -885,6 +887,7 @@ details.hday[open] summary{margin-bottom:4px}
       Object.keys(MOVES).filter(function(id){return MOVES[id].set===state.libMode;}).forEach(function(id){ h += libRow(id); });
     }
     $("s-library").innerHTML = h;
+    if(keepBox && typed){ $("own-name-lib").value = typed; if(typing) $("own-name-lib").focus(); }
   }
 
   var FEEL_IT = [
@@ -1623,7 +1626,7 @@ function stepsHtml(){
     }).then(function(r){
       if(!r.ok) throw new Error("pull-failed");
       mergeFromAccount(Array.isArray(r.data) ? r.data[0] : null);
-      renderWorkouts();
+      renderWorkouts(); renderLibrary(true);
       return pushNow();
     }).then(function(r){ return !!(r && r.ok); });
   }
