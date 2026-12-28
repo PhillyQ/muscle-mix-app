@@ -5,6 +5,9 @@ name: Android release bundle
 # Never commit a keystore, a password or a key to this public repository.
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/android-release-trigger']
 permissions:
   contents: write
 jobs:
