@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex">
 <link rel="apple-touch-icon" href="muscle-mix-icon-180.png">
 <meta name="apple-mobile-web-app-title" content="Muscle Mix">
-<meta name="mm-version" content="preview-own-4">
+<meta name="mm-version" content="preview-own-5">
 <style>
 :root{--bg:#1C1B17;--panel:#26251f;--line:#3a382f;--gold:#DB9928;--gold-d:rgba(219,153,40,.55);--text:#FAF7F0;--mute:#CDC7B8}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -1252,7 +1252,7 @@ function stepsHtml(){
   function ownBox(w, open){
     return '<details class="ownbox" id="own-box-'+w+'"'+(open?' open':'')+'><summary>Add or request a move</summary>'
       + '<p>We add moves as we film them, with our moms learning right alongside you, so some are still missing. Thanks for being patient.</p>'
-      + '<p>Add one you\'re comfortable doing and track your weight, or tell us one you\'d like us to teach. We\'re happy to film it.</p>'
+      + '<p>Add one you\'re comfortable doing and track your weight, or tell us one you\'d like us to teach. We\'d love to know what to film next.</p>'
       + '<input class="ainput" id="own-name-'+w+'" data-ownname="'+w+'" type="text" maxlength="40" autocomplete="off" placeholder="Name of the move" aria-label="Name of the move">'
       + '<p class="aerr" id="own-err-'+w+'" role="alert"></p><button class="abtn alt" data-ownadd="'+w+'">Add my move</button><button class="abtn alt" data-ownask="'+w+'">Ask us to film it</button></details>';
   }
@@ -1405,7 +1405,7 @@ function stepsHtml(){
     else filmAsk(MOVES[el.getAttribute("data-film")].name);
   });
   /* Where requests go is not decided yet, so nothing is sent. */
-  function filmAsk(name){ toast("Preview only. Nothing was sent."); }
+  function filmAsk(name){ toast("Got it. We film the most requested moves first. (Preview, nothing was sent.)"); }
   var MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"], DAYS = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
   function parseDay(k){ var a = k.split("-"); return new Date(+a[0], +a[1]-1, +a[2]); }
   function weekStart(d){ return new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay()+6)%7)); }
