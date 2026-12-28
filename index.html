@@ -6,7 +6,7 @@
 <title>Muscle Mix</title>
 <link rel="apple-touch-icon" href="muscle-mix-icon-180.png">
 <meta name="apple-mobile-web-app-title" content="Muscle Mix">
-<meta name="mm-version" content="2026-12-27-3">
+<meta name="mm-version" content="2026-12-27-4">
 <link rel="manifest" href="manifest.webmanifest">
 <style>
 :root{--bg:#1C1B17;--panel:#26251f;--line:#3a382f;--gold:#DB9928;--gold-d:rgba(219,153,40,.55);--text:#FAF7F0;--mute:#CDC7B8}
@@ -1105,7 +1105,7 @@ details.hday[open] summary{margin-bottom:4px}
     });
     if(TEAM_MSG) setTimeout(function(){ toast(TEAM_MSG); }, 600);
   })();
-  function toast(msg){ var t=$("toast"); t.textContent=msg; t.classList.add("on"); clearTimeout(toastTimer); toastTimer=setTimeout(function(){t.classList.remove("on");},1800); }
+  function toast(msg, ms){ var t=$("toast"); t.textContent=msg; t.classList.add("on"); clearTimeout(toastTimer); toastTimer=setTimeout(function(){t.classList.remove("on");},ms||1800); }
 
   document.addEventListener("click", function(e){
     var el = e.target.closest ? e.target.closest("[data-tab],[data-move],[data-mode],[data-swap],[data-use],[data-reset],[data-muscle],[data-all]") : null;
@@ -1411,11 +1411,11 @@ function stepsHtml(){
   function filmAsk(name){
     var key = name.toLowerCase(), list = filmAsked();
     if(list.indexOf(key)>=0){ toast("You already asked for that one. It's on our list."); return; }
-    if(!FILM_ON){ toast("Got it. We film the most requested moves first. (Preview, nothing was sent.)"); return; }
+    if(!FILM_ON){ toast("Got it, thank you! (Preview, nothing was sent.)"); return; }
     sb("/rest/v1/film_requests", "POST", {move:name}, undefined, {"Prefer":"return=minimal"}).then(function(r){
       if(!r.ok){ toast(netMsg(r)); return; }
       list = filmAsked(); list.push(key); try{ localStorage.setItem("mm_asked_v1", JSON.stringify(list.slice(-200))); }catch(err){}
-      track("film-ask"); toast("Got it. We film the most requested moves first.");
+      track("film-ask"); toast("Got it, thank you! We love hearing what you want to learn, and we're working hard to add more moves.", 4500);
     }).catch(function(){ toast(netMsg(null)); });
   }
   var MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"], DAYS = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
