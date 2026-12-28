@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex">
 <link rel="apple-touch-icon" href="muscle-mix-icon-180.png">
 <meta name="apple-mobile-web-app-title" content="Muscle Mix">
-<meta name="mm-version" content="preview-own-3">
+<meta name="mm-version" content="preview-own-4">
 <style>
 :root{--bg:#1C1B17;--panel:#26251f;--line:#3a382f;--gold:#DB9928;--gold-d:rgba(219,153,40,.55);--text:#FAF7F0;--mute:#CDC7B8}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -866,6 +866,13 @@ details.hday[open] summary{margin-bottom:4px}
   function renderLibrary(){
     var h = '<div class="section-label">Moms &amp; Machines</div>';
     h += '<div class="seg">'+LIBMODES.map(function(m){return '<button data-mode="'+m[0]+'" class="'+(state.libMode===m[0]?"on":"")+'">'+m[1]+'</button>';}).join("")+'</div>';
+    h += ownBox("lib", false);
+    var mine = Object.keys(MOVES).filter(function(id){ return MOVES[id].own && !MOVES[id].hid; });
+    if(mine.length){
+      h += '<div class="group"><h3>Your moves</h3>';
+      mine.forEach(function(id){ h += '<button class="row" data-move="'+id+'" data-from="library"><div class="info"><div class="name">'+esc(MOVES[id].name)+'</div>'+ownTag(id)+'</div><div class="chev">&rsaquo;</div></button>'; });
+      h += '</div>';
+    }
     function libRow(id){ return '<button class="row" data-move="'+id+'" data-from="library"><img class="vthumb" src="https://i.ytimg.com/vi/'+MOVES[id].url+'/mqdefault.jpg" alt="" width="56" height="56" loading="lazy" onerror="this.style.display=\'none\'"><div class="info"><div class="name">'+esc(MOVES[id].name)+'</div></div><div class="chev">&rsaquo;</div></button>'; }
     if(state.libMode==="gym"){
       AREAS.forEach(function(area){
@@ -1241,6 +1248,14 @@ function stepsHtml(){
       + '</div>';
   }
   var ownBoxOpen = null;
+  /* One box in two places: the add list and the Library page. One name, two choices: log it herself, or ask us to teach it. */
+  function ownBox(w, open){
+    return '<details class="ownbox" id="own-box-'+w+'"'+(open?' open':'')+'><summary>Add or request a move</summary>'
+      + '<p>We add moves as we film them, with our moms learning right alongside you, so some are still missing. Thanks for being patient.</p>'
+      + '<p>Add one you\'re comfortable doing and track your weight, or tell us one you\'d like us to teach. We\'re happy to film it.</p>'
+      + '<input class="ainput" id="own-name-'+w+'" data-ownname="'+w+'" type="text" maxlength="40" autocomplete="off" placeholder="Name of the move" aria-label="Name of the move">'
+      + '<p class="aerr" id="own-err-'+w+'" role="alert"></p><button class="abtn alt" data-ownadd="'+w+'">Add my move</button><button class="abtn alt" data-ownask="'+w+'">Ask us to film it</button></details>';
+  }
   function showAddList(){
     var o = $("overlay"), keep = o.classList.contains("on") ? o.scrollTop : 0;
     var h = '<button class="back" id="ov-back">&lsaquo; Back to workout</button><h2>Add a move for today</h2>'
@@ -1248,11 +1263,7 @@ function stepsHtml(){
     var ids = addable();
     var mine = ids.filter(function(id){ return MOVES[id].own; });
     /* Open until she has a move of her own, then it folds to one line so the filmed moves come first. */
-    h += '<details class="ownbox" id="own-box"'+((ownBoxOpen===null ? !mine.length : ownBoxOpen)?' open':'')+'><summary>Add your own move</summary>'
-      + '<p>We add moves as we film them, with our moms learning right alongside you, so some are still missing. Thanks for being patient.</p>'
-      + '<p>For now, if there\'s a move you\'re comfortable doing, add it here and track your weight.</p>'
-      + '<input class="ainput" id="own-name" type="text" maxlength="40" autocomplete="off" placeholder="Name of your move" aria-label="Name of your move">'
-      + '<p class="aerr" id="own-err" role="alert"></p><button class="abtn alt" id="own-add">Add my move</button></details>';
+    h += ownBox("list", ownBoxOpen===null ? !mine.length : ownBoxOpen);
     if(mine.length){ h += '<div class="group"><h3>Your moves</h3>'; mine.forEach(function(id){ h += addRow(id); }); h += '</div>'; }
     AREAS.forEach(function(area){
       var list = ids.filter(function(id){ return MOVES[id].set==="gym" && MOVES[id].area===area; });
@@ -1270,9 +1281,7 @@ function stepsHtml(){
     });
     h += '<button class="link solid" id="ov-done">Done</button>';
     openOverlay(h);
-    $("own-box").querySelector("summary").addEventListener("click", function(){ ownBoxOpen = !$("own-box").open; });
-    $("own-add").addEventListener("click", addOwnTyped);
-    $("own-name").addEventListener("keydown", function(e){ if(e.key==="Enter") addOwnTyped(); });
+    $("own-box-list").querySelector("summary").addEventListener("click", function(){ ownBoxOpen = !$("own-box-list").open; });
     o.scrollTop = keep;
     $("ov-back").addEventListener("click", closeOverlay);
     $("ov-done").addEventListener("click", closeOverlay);
@@ -1300,21 +1309,30 @@ function stepsHtml(){
       }
     }
   });
-  function saveOwn(list){ try{ localStorage.setItem("mm_own_v1", JSON.stringify(list)); }catch(err){} ownIntoMoves(); syncSoon(); }
+  function saveOwn(list){ try{ localStorage.setItem("mm_own_v1", JSON.stringify(list)); }catch(err){} ownIntoMoves(); renderLibrary(); syncSoon(); }
   function cleanName(s){ return String(s).replace(/\s+/g," ").trim().slice(0,40).trim(); }
   function sameName(name, skip){ var k = name.toLowerCase(); return Object.keys(MOVES).filter(function(id){ return id!==skip && MOVES[id].name.toLowerCase()===k; })[0]; }
-  function addOwnTyped(){
-    var name = cleanName($("own-name").value);
-    if(!name){ $("own-err").textContent = "Type the name of your move first."; return; }
+  function addOwnTyped(w){
+    var name = cleanName($("own-name-"+w).value);
+    if(!name){ $("own-err-"+w).textContent = "Type the name of the move first."; return; }
     var id = sameName(name), list = loadOwn();
+    $("own-name-"+w).blur();
     if(!id){ id = "own-"+Date.now().toString(36)+Math.floor(Math.random()*1296).toString(36); list.push({id:id, n:name, t:Date.now()}); saveOwn(list); }
     else if(MOVES[id].hid){ list.forEach(function(o){ if(o.id===id){ delete o.hid; o.t = Date.now(); } }); saveOwn(list); }
-    $("own-name").blur();
     var added = addExtra(id);
-    ownBoxOpen = null;
-    showAddList();
+    if(w==="list"){ ownBoxOpen = null; showAddList(); } else renderLibrary();
     toast(added ? MOVES[id].name+" added for today" : MOVES[id].name+" is already in your workout");
   }
+  function askTyped(w){
+    var name = cleanName($("own-name-"+w).value), id = sameName(name);
+    if(!name){ $("own-err-"+w).textContent = "Type the name of the move first."; return; }
+    if(id && !MOVES[id].own){ $("own-err-"+w).textContent = "We already teach that one. It's on the list."; return; }
+    $("own-err-"+w).textContent = ""; $("own-name-"+w).value = ""; $("own-name-"+w).blur();
+    filmAsk(name);
+  }
+  document.addEventListener("keydown", function(e){
+    if(e.key==="Enter" && e.target.getAttribute && e.target.getAttribute("data-ownname")) addOwnTyped(e.target.getAttribute("data-ownname"));
+  });
   /* Her move's page: name, label, her weights, rename, remove, and the ask to film it. */
   function openOwn(id, from){
     var m = MOVES[id], v = state.weights[id];
@@ -1324,7 +1342,7 @@ function stepsHtml(){
     track("move-own");
     state.scroll[from] = $("s-"+from).scrollTop; state.openFrom = from;
     var days = state.log.slice().filter(function(e){ return Array.isArray(e.m) && e.m.indexOf(id)>=0; }).sort(function(a,b){ return a.d<b.d?1:-1; }).slice(0,8);
-    var h = '<button class="back" id="back-btn">&lsaquo; Back to workout</button>'
+    var h = '<button class="back" id="back-btn">&lsaquo; Back to '+(from==="library"?"library":"workout")+'</button>'
       + '<div class="mhead"><h2>'+esc(m.name)+'</h2>'+(m.hid ? '' : '<span id="move-quick">'+moveQuick(id)+'</span>')+'</div>'+ownTag(id)
       + '<div class="lab">Your weight</div><p class="big">'+(v ? fmtW(v.w) : 'None yet')+'</p>';
     if(days.length){
@@ -1333,7 +1351,7 @@ function stepsHtml(){
       h += '</div>';
     }
     if(!m.hid){
-      h += '<button class="link" data-film="'+id+'" style="margin-top:18px">Want us to film this one?</button>'
+      h += '<button class="link" data-film="'+id+'" style="margin-top:18px">Ask us to film it</button>'
         + '<div id="move-actions">'+moveActions(id)+'</div>'
         + '<div class="askline"><button class="asklink" data-ownrename="'+id+'">Rename</button></div>'
         + '<div class="askline"><button class="asklink" data-ownremove="'+id+'">Remove from my moves</button></div>';
@@ -1378,14 +1396,16 @@ function stepsHtml(){
   }
   document.addEventListener("click", function(e){
     if(!e.target.closest) return;
-    var el = e.target.closest("[data-ownopen],[data-ownrename],[data-ownremove],[data-film]"); if(!el) return;
+    var el = e.target.closest("[data-ownopen],[data-ownrename],[data-ownremove],[data-film],[data-ownadd],[data-ownask]"); if(!el) return;
     if(el.hasAttribute("data-ownopen")) openOwn(el.getAttribute("data-ownopen"), "list");
     else if(el.hasAttribute("data-ownrename")) showRename(el.getAttribute("data-ownrename"));
     else if(el.hasAttribute("data-ownremove")) showOwnRemove(el.getAttribute("data-ownremove"));
-    else filmAsk(el.getAttribute("data-film"));
+    else if(el.hasAttribute("data-ownadd")) addOwnTyped(el.getAttribute("data-ownadd"));
+    else if(el.hasAttribute("data-ownask")) askTyped(el.getAttribute("data-ownask"));
+    else filmAsk(MOVES[el.getAttribute("data-film")].name);
   });
   /* Where requests go is not decided yet, so nothing is sent. */
-  function filmAsk(id){ toast("Not sending yet. Coming soon."); }
+  function filmAsk(name){ toast("Preview only. Nothing was sent."); }
   var MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"], DAYS = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
   function parseDay(k){ var a = k.split("-"); return new Date(+a[0], +a[1]-1, +a[2]); }
   function weekStart(d){ return new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay()+6)%7)); }
