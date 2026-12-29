@@ -6,7 +6,7 @@
 <title>Muscle Mix</title>
 <link rel="apple-touch-icon" href="muscle-mix-icon-180.png">
 <meta name="apple-mobile-web-app-title" content="Muscle Mix">
-<meta name="mm-version" content="2026-12-29-2">
+<meta name="mm-version" content="2026-12-29-3">
 <link rel="manifest" href="manifest.webmanifest">
 <style>
 :root{--bg:#1C1B17;--panel:#26251f;--line:#3a382f;--gold:#DB9928;--gold-d:rgba(219,153,40,.55);--text:#FAF7F0;--mute:#CDC7B8}
@@ -492,7 +492,7 @@ details.hday[open] summary{margin-bottom:4px}
   var TARGETS = {};
 
   // Swap slots. Position i of the workout always holds one move from SLOTS[i].
-  var SLOTS = [["leg-press","leg-extension","glute-machine"],["chest-press","shoulder-press"],["lat-pull","seated-row"]];
+  var SLOTS = [["leg-press","leg-extension","glute-machine"],["chest-press","shoulder-press"],["lat-pull","seated-row","assisted-pull-up"]];
   var DEFAULT_WORKOUT = ["leg-press","chest-press","lat-pull"];
   var SLOT_NAMES = ["Legs","Push","Pull"];
   /* Machines for the same spot that are not in its best-swaps list, shown first under More. */
@@ -788,7 +788,7 @@ details.hday[open] summary{margin-bottom:4px}
       + '<input class="winput" id="wi-'+id+'" type="number" inputmode="decimal" min="0" step="any" value="'+(v?fmtW(v.w):'')+'" placeholder="0" aria-label="Weight">'
       + '<button class="wstep" data-wstep="5" data-for="'+id+'" aria-label="5 more">+5</button>'
       + '<button class="wdone" data-wsave="'+id+'">Done</button></div>'
-      + '<p class="note">'+(MOVES[id].own ? 'It saves as you type.' : MOVES[id].assist ? 'It saves as you type. Use the number on the machine. Here, more weight means more help. When you can do 12 reps on all three sets, go down to a weight where 8 is a challenge, and repeat.' : 'It saves as you type. Use the number on the machine. When you can do 12 reps on all three sets, go up to a weight where 8 is a challenge, and repeat.')+'</p></div>';
+      + '<p class="note">'+(MOVES[id].own ? 'It saves as you type.' : MOVES[id].assist ? 'It saves as you type. Use the number on the machine. Here, more weight means more help. When you can do 12 reps on all three sets, go <strong style="color:var(--gold)">down</strong> to a weight where 8 is a challenge, and repeat.' : 'It saves as you type. Use the number on the machine. When you can do 12 reps on all three sets, go up to a weight where 8 is a challenge, and repeat.')+'</p></div>';
   }
   function weekCount(){
     var now = new Date(), start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay()+6)%7));
