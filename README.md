@@ -6,3 +6,6 @@
 3. Push. The website and store apps from version 1.1 on load the new list the next time they open. No store review is needed.
 
 `moves.json` is content only. New screens, features or muscles still need a store update.
+
+## Store versions
+`STORE_VERSION` in `index.html` is the version the next store build carries. `store-version.json` is the version that is live in each store: the store apps (1.3 on) show an "Update" banner when theirs is older. After a release is public, set that store's number to it and push. Never set it before the store has released that version.

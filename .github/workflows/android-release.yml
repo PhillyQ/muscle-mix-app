@@ -70,7 +70,9 @@ jobs:
           EOF
       - name: Set the version code from the run number
         run: |
-          sed -i -e "s/versionCode [0-9]*/versionCode ${{ github.run_number }}/" -e "s/versionName \"[^\"]*\"/versionName \"1.3\"/" android/app/build.gradle
+          VER=$(grep -oE 'var STORE_VERSION = "[0-9.]+"' ../index.html | grep -oE '[0-9]+(\.[0-9]+)+')
+          test -n "$VER"
+          sed -i -e "s/versionCode [0-9]*/versionCode ${{ github.run_number }}/" -e "s/versionName \"[^\"]*\"/versionName \"$VER\"/" android/app/build.gradle
           grep -E "versionCode|versionName" android/app/build.gradle
       - name: Write the signing setup (outside the repo folder)
         run: |
