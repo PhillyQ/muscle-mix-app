@@ -6,7 +6,7 @@
 <title>Muscle Mix</title>
 <link rel="apple-touch-icon" href="muscle-mix-icon-180.png">
 <meta name="apple-mobile-web-app-title" content="Muscle Mix">
-<meta name="mm-version" content="2026-12-27-4">
+<meta name="mm-version" content="2026-12-29-1">
 <link rel="manifest" href="manifest.webmanifest">
 <style>
 :root{--bg:#1C1B17;--panel:#26251f;--line:#3a382f;--gold:#DB9928;--gold-d:rgba(219,153,40,.55);--text:#FAF7F0;--mute:#CDC7B8}
@@ -349,7 +349,7 @@ details.hday[open] summary{margin-bottom:4px}
 <script type="application/json" id="mm-moves">
 {
   "schema": 1,
-  "rev": 2,
+  "rev": 3,
   "areas": ["Legs", "Push", "Pull", "Arms", "Core"],
   "switchMore": [["leg-curl", "seated-leg-curl", "kneeling-leg-curl", "calf-raise"], [], []],
   "moves": {
@@ -364,6 +364,7 @@ details.hday[open] summary{margin-bottom:4px}
     "shoulder-press": {"name": "Shoulder Press", "area": "Push", "set": "gym", "works": "Your shoulders and the back of your upper arms.", "tip": "Keep your back flat on the pad. Don't arch to push the weight up.", "miss": ["Arching your lower back off the pad.", "Keep your back and hips against the pad."], "video": "Q6mJ8D7mMNQ", "main": ["shoulders"], "helps": ["triceps", "traps"]},
     "lat-pull": {"name": "Lat Pull", "area": "Pull", "set": "gym", "works": "The large muscles of your upper back and the front of your upper arms.", "tip": "Pull your elbows down toward your back pockets, not your hands to your chest.", "miss": ["Leaning far back and yanking the bar down.", "Sit tall with a slight lean, and pull smoothly to your upper chest."], "video": "TFwwnh-Nvaw", "main": ["lats"], "helps": ["biceps", "midback"]},
     "seated-row": {"name": "Seated Row", "area": "Pull", "set": "gym", "works": "The muscles between your shoulder blades, the wide muscles of your back, and the front of your upper arms.", "tip": "Shoulder blades back first, then bend your elbows. Pull toward your belly and sit tall.", "miss": ["Rocking your whole body back to move the weight.", "Stay tall and still. Only your shoulder blades and arms move."], "video": "5LZF2pgKyc0", "main": ["midback", "lats"], "helps": ["biceps", "shoulders"]},
+    "assisted-pull-up": {"name": "Assisted Pull-Up", "area": "Pull", "set": "gym", "assist": true, "works": "The wide muscles of your back, the front of your upper arms, and a little of your core.", "tip": "This weight works backwards: more weight gives you more help. Arch your back and keep your shoulder blades tight at the top.", "miss": ["Rounding your back just to peek your chin over the bar.", "Stop short instead. Keep your shoulder blades tight and pull toward your collarbones."], "video": "walBJyf8UqM", "main": ["lats"], "helps": ["biceps", "abs"]},
     "bicep-curl": {"name": "Bicep Curl", "area": "Arms", "set": "gym", "works": "The muscles on the front of your upper arms.", "tip": "Set the seat so your arms lie flat on the pad, and line your elbows up with the pivot point on the machine.", "miss": ["Your elbows slide forward, out of line with the pivot point.", "Line your elbows back up before you start. If your arms don't lie flat, adjust the seat."], "video": "vc46BC0UXHs", "main": ["biceps"], "helps": []},
     "abs-machine": {"name": "Abs machine", "area": "Core", "set": "gym", "works": "The muscles across the front of your stomach.", "tip": "Curl your ribs toward your hips. Don't pull with your arms.", "miss": ["Too much weight, so your whole body rocks.", "Go lighter and move only through your middle."], "video": "tyVUc0jgwlw", "main": ["abs"], "helps": ["obliques"]},
     "starfish": {"name": "Starfish", "set": "home", "works": "The muscles of your lower back.", "why": "Your lower back holds you up whenever you bend over to garden or pick something up. This trains it with no weights.", "video": "ph3Op-n5c64", "main": ["lowback"], "helps": []},
@@ -505,7 +506,7 @@ details.hday[open] summary{margin-bottom:4px}
     Object.keys(MOVES).forEach(function(k){ delete MOVES[k]; }); Object.keys(TARGETS).forEach(function(k){ delete TARGETS[k]; });
     Object.keys(d.moves).forEach(function(id){
       var m = d.moves[id];
-      MOVES[id] = {name:m.name, area:m.area, set:m.set, works:m.works, tip:m.tip, miss:m.miss, why:m.why, url:m.video};
+      MOVES[id] = {name:m.name, area:m.area, set:m.set, works:m.works, tip:m.tip, miss:m.miss, why:m.why, url:m.video, assist:m.assist===true};
       if(m.main) TARGETS[id] = {main:m.main.slice(), helps:(m.helps||[]).slice()};
     });
     AREAS = d.areas.slice(); SLOT_MORE = d.switchMore.map(function(l){ return l.slice(); }); LIST_REV = d.rev;
@@ -755,7 +756,7 @@ details.hday[open] summary{margin-bottom:4px}
       + '<input class="winput" id="wi-'+id+'" type="number" inputmode="decimal" min="0" step="any" value="'+(v?fmtW(v.w):'')+'" placeholder="0" aria-label="Weight">'
       + '<button class="wstep" data-wstep="5" data-for="'+id+'" aria-label="5 more">+5</button>'
       + '<button class="wdone" data-wsave="'+id+'">Done</button></div>'
-      + '<p class="note">'+(MOVES[id].own ? 'It saves as you type.' : 'It saves as you type. Use the number on the machine. When you can do 12 reps on all three sets, go up to a weight where 8 is a challenge, and repeat.')+'</p></div>';
+      + '<p class="note">'+(MOVES[id].own ? 'It saves as you type.' : MOVES[id].assist ? 'It saves as you type. Use the number on the machine. Here, more weight means more help. When you can do 12 reps on all three sets, go down to a weight where 8 is a challenge, and repeat.' : 'It saves as you type. Use the number on the machine. When you can do 12 reps on all three sets, go up to a weight where 8 is a challenge, and repeat.')+'</p></div>';
   }
   function weekCount(){
     var now = new Date(), start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay()+6)%7));
