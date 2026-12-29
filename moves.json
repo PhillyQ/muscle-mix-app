@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "rev": 3,
+  "rev": 4,
   "areas": ["Legs", "Push", "Pull", "Arms", "Core"],
-  "switchMore": [["leg-curl", "seated-leg-curl", "kneeling-leg-curl", "calf-raise"], [], []],
+  "switchMore": [["leg-curl", "seated-leg-curl", "kneeling-leg-curl", "calf-raise"], [], ["assisted-pull-up"]],
   "moves": {
     "leg-press": {"name": "Leg Press", "area": "Legs", "set": "gym", "works": "The big muscles in the front of your thighs, and your buttocks.", "tip": "Keep three points of each foot planted: heel, big toe, little toe.", "miss": ["Your hips lift off the seat at the bottom.", "Go as deep as you can without your hips lifting."], "video": "I6lBMPtVKX8", "main": ["quads", "glutes"], "helps": ["inner"]},
     "leg-extension": {"name": "Leg Extension", "area": "Legs", "set": "gym", "works": "The muscles on the front of your thighs.", "tip": "Line your knee up with the dot on the machine.", "miss": ["Swinging a weight that is too heavy.", "Keep your knee on the dot. Go lighter, lower it slowly, and squeeze at the top."], "video": "S6FkAmZWXR8", "main": ["quads"], "helps": []},
